@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sachaufgaben Brüche">
+<title>Sachaufgaben mit Brüchen</title>
+<style>
+:root{
+  --bg:#f3f6fb;--card:#fff;--ink:#1d2a3a;--muted:#5d6b7e;--line:#d6deea;
+  --pri:#2f6fde;--pri2:#e7effd;--ok:#1f9d55;--okbg:#e2f6e9;--bad:#d64545;--badbg:#fdeaea;
+  --warn:#b67a00;--warnbg:#fff4d4;--acc:#e8590c;--green:#2b8a3e;--red:#d6336c;--r:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,"SF Pro Rounded","Segoe UI",Roboto,system-ui,sans-serif;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+
+/* Kopf- und Fußleiste */
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));
+  background:var(--pri);color:#fff;flex:none}
+.hbtn{width:56px;height:56px;border-radius:14px;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.7rem}
+.htitle{flex:1;min-width:0}
+.htitle small{display:block;opacity:.85;font-size:.95rem}
+.htitle b{display:block;font-size:1.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{display:flex;gap:8px}
+.dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.3)}
+.dots i.done{background:#9be7b0}
+.dots i.cur{background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.4)}
+footer{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom));
+  background:#fff;border-top:1px solid var(--line);flex:none}
+.nav{min-width:170px;height:60px;border-radius:16px;border:2px solid var(--line);background:#fff;font-size:1.3rem;font-weight:600}
+.nav.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.nav.locked{background:#c9d3e2;border-color:#c9d3e2;color:#fff}
+
+/* Bühne */
+.stage{flex:1;min-height:0;display:flex}
+.content{flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:22px 24px 48px}
+.inner{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.pad{width:330px;flex:none;background:#fff;border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;justify-content:flex-end}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.numpad button{height:72px;border-radius:16px;border:2px solid var(--line);background:#f8fafd;font-size:2rem;font-weight:600;box-shadow:0 3px 0 var(--line)}
+.numpad button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line);background:var(--pri2)}
+.numpad button.fn{background:#eef2f8;font-size:1.7rem}
+.check{height:80px;border-radius:18px;border:0;background:var(--ok);color:#fff;font-size:1.6rem;font-weight:700;box-shadow:0 4px 0 #157a41}
+.check:active{transform:translateY(3px);box-shadow:0 1px 0 #157a41}
+.padhint{font-size:.9rem;color:var(--muted);text-align:center;line-height:1.35}
+
+@media (orientation:portrait){
+  .stage{flex-direction:column}
+  .pad{width:auto;border-left:0;border-top:1px solid var(--line);flex-direction:row;align-items:stretch;padding:12px 16px}
+  .numpad{grid-template-columns:repeat(6,1fr);flex:1}
+  .numpad button{height:62px}
+  .check{width:170px;height:auto}
+  .padhint{display:none}
+}
+
+/* Karten & Text */
+.card{background:var(--card);border-radius:var(--r);padding:20px 22px;box-shadow:0 2px 10px rgba(30,50,90,.07);font-size:1.25rem;line-height:1.5}
+.card p{margin:.3em 0}
+.card h3{margin:0 0 .4em;font-size:1.35rem}
+.story{display:flex;gap:18px;align-items:center}
+.big-emoji{font-size:3.6rem;line-height:1}
+.muted{color:var(--muted)}
+.merke{background:#f1fbf3;border:3px solid var(--green);border-radius:var(--r);padding:18px 22px;font-size:1.3rem;line-height:1.5}
+.merke h3{margin:0 0 .3em;color:var(--green)}
+.merke .satz{color:var(--green);font-weight:700}
+.tip{background:var(--warnbg);border-radius:var(--r);padding:14px 18px;font-size:1.15rem;line-height:1.45}
+.q{font-weight:700;font-size:1.3rem}
+
+/* Brüche */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 .12em;font-size:.95em}
+.fr>span{padding:0 .18em;display:flex;justify-content:center}
+.fr>span:first-child{border-bottom:.08em solid currentColor}
+.mx{display:inline-flex;align-items:center;white-space:nowrap}
+.expr{font-size:2.1rem;font-weight:600;display:flex;align-items:center;flex-wrap:wrap;gap:.28em;line-height:1.2}
+.expr.sm{font-size:1.6rem}
+.red{color:var(--red)} .grn{color:var(--green)} .blu{color:var(--pri)}
+.ring{border:3px solid var(--red);border-radius:50%;padding:.1em .15em}
+
+/* Eingabefelder */
+.slot{min-width:1.9em;height:1.45em;border:3px dashed #9fb0c8;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;
+  background:#fff;padding:0 .2em;cursor:pointer;color:var(--ink);transition:background .15s}
+.fr .slot{min-width:1.7em;height:1.3em;margin:3px 0}
+.slot.w{min-width:1.6em;height:1.6em;margin-right:.1em}
+.slot.active{border-style:solid;border-color:var(--pri);background:var(--pri2);box-shadow:0 0 0 4px rgba(47,111,222,.2)}
+.slot.ok{border-style:solid;border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.slot.bad{border-style:solid;border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.slot.lock{pointer-events:none}
+.ans{display:inline-flex;align-items:center}
+
+/* Rückmeldung */
+.fb{display:none;border-radius:var(--r);padding:16px 20px;font-size:1.2rem;line-height:1.5}
+.fb.ok,.fb.bad,.fb.info,.fb.warn{display:block}
+.fb.ok{background:var(--okbg);border:2px solid #9ad9b2}
+.fb.bad{background:var(--badbg);border:2px solid #f1b0b0}
+.fb.warn{background:var(--warnbg);border:2px solid #f0d27a}
+.fb.info{background:var(--pri2);border:2px solid #b8cdf5}
+.fb .expr{font-size:1.5rem;margin-top:8px}
+.fbtn{margin-top:12px;height:58px;padding:0 26px;border-radius:14px;border:0;background:var(--pri);color:#fff;font-size:1.25rem;font-weight:700}
+
+/* Multiple Choice */
+.mc{display:grid;gap:12px;margin-top:12px}
+.opt{min-height:70px;border-radius:16px;border:3px solid var(--line);background:#fff;font-size:1.3rem;text-align:left;padding:10px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg);opacity:.75}
+.opt:disabled{cursor:default}
+.btn{min-height:62px;padding:0 24px;border-radius:16px;border:0;background:var(--pri);color:#fff;font-size:1.25rem;font-weight:700}
+.btn.sec{background:#fff;color:var(--pri);border:3px solid var(--pri)}
+.btn:disabled{opacity:.45}
+
+/* Tabelle Einführung */
+.tab{width:100%;border-collapse:separate;border-spacing:0 10px}
+.tab td{background:#fff;padding:8px 12px;font-size:1.2rem}
+.tab td:first-child{border-radius:14px 0 0 14px;font-weight:600;white-space:nowrap}
+.tab td:last-child{border-radius:0 14px 14px 0;width:90px;text-align:center}
+.tab .expr{font-size:1.7rem}
+.chip{display:inline-block;background:var(--warnbg);color:var(--warn);font-weight:800;border-radius:999px;padding:4px 12px;font-size:1.1rem;animation:pop .4s}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* Streifen */
+.barwrap{display:flex;align-items:center;gap:14px;font-size:1.3rem}
+.barwrap svg{flex:1;max-width:640px;height:auto}
+.barlbl{width:120px;flex:none;text-align:right;font-weight:600}
+
+/* Kehrbruch-Karten */
+.flips{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.flip{width:150px;height:170px;perspective:800px;border:0;background:none;padding:0}
+.flip .in{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+.flip.on .in{transform:rotateY(180deg)}
+.flip .f,.flip .b{position:absolute;inset:0;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:2.4rem;font-weight:700;box-shadow:0 3px 12px rgba(30,50,90,.12)}
+.flip .f{background:#fff;border:3px solid var(--pri)}
+.flip .b{background:var(--okbg);border:3px solid var(--ok);transform:rotateY(180deg);color:var(--green)}
+.flip small{font-size:.85rem;font-weight:600;color:var(--muted);margin-top:6px}
+
+/* Startseite */
+.hero{background:linear-gradient(135deg,#2f6fde,#5b8ff0);color:#fff;border-radius:24px;padding:26px 28px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.hero h1{margin:0;font-size:2.2rem}
+.hero p{margin:.3em 0 0;font-size:1.2rem;opacity:.95}
+.hero .btn{background:#fff;color:var(--pri);margin-left:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.tile{background:#fff;border:0;border-radius:20px;padding:18px;text-align:left;box-shadow:0 2px 10px rgba(30,50,90,.08);display:flex;flex-direction:column;gap:8px;min-height:150px}
+.tile .ico{font-size:2.4rem}
+.tile small{color:var(--muted);font-weight:600}
+.tile b{font-size:1.25rem}
+.prog{height:10px;background:#e7ecf4;border-radius:99px;overflow:hidden;margin-top:auto}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:99px}
+.stars{color:#f5a700;font-size:1.1rem;letter-spacing:1px}
+
+/* Training */
+.trainhead{display:flex;align-items:center;justify-content:space-between;font-size:1.2rem;gap:12px;flex-wrap:wrap}
+.pdots{display:flex;gap:8px}
+.pdots i{width:28px;height:28px;border-radius:50%;background:#e1e7f0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.95rem}
+.pdots i.cur{box-shadow:0 0 0 3px var(--pri)}
+.pdots i.s{background:#ffe08a}
+.pdots i.k{background:var(--okbg)}
+.pdots i.x{background:var(--badbg)}
+.task .expr{justify-content:center;font-size:2.4rem;padding:10px 0}
+.sach{font-size:1.3rem;line-height:1.55}
+.summary{text-align:center}
+.summary .big{font-size:3rem}
+.burst{position:fixed;left:50%;top:40%;font-size:5rem;pointer-events:none;animation:burst 1.2s forwards;z-index:9}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-120%) scale(1);opacity:0}}
+
+@media (max-width:640px){
+  .expr{font-size:1.6rem}.task .expr{font-size:1.8rem}.card{font-size:1.1rem}
+  .nav{min-width:120px}.pad{padding:8px}.numpad button{height:52px;font-size:1.5rem}.check{width:110px;font-size:1.2rem}
+  .barlbl{width:70px}
+}
+
+/* ---- Ergänzungen für diesen Kurs ---- */
+:root{--pri:#7048e8;--pri2:#efeafd}
+.numpad button.fn{font-size:1.5rem}
+.slot.active{box-shadow:0 0 0 4px rgba(112,72,232,.22)}
+.hero{background:linear-gradient(135deg,#7048e8,#9775fa)}
+.term{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.22em}
+.par{font-weight:400;font-size:1.25em;line-height:1;color:#555}
+.op{display:inline-block;min-width:.9em;text-align:center}
+.opb{display:inline-flex;align-items:center;justify-content:center;min-width:58px;height:58px;margin:0 2px;border-radius:50%;
+  border:3px dashed #9fb0c8;background:#fff;font-size:inherit;font-weight:700;padding:0;line-height:1;box-shadow:0 3px 0 var(--line)}
+.opb:active{transform:translateY(2px)}
+.opb.bad{border-style:solid;border-color:var(--bad);background:var(--badbg);animation:shake .35s}
+.opb.sel,.op.sel{border-style:solid;border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.op.sel{border:3px solid var(--pri);border-radius:50%;min-width:1.3em}
+.hlgrp{background:#fff3bf;border-radius:12px;padding:0 .12em;box-shadow:0 0 0 3px #ffe066}
+.fresh{color:var(--green);display:inline-flex;animation:pop .4s}
+.sol .fresh,.steps .fresh{animation:none}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.neben{margin-top:14px;padding:14px 16px;border-radius:16px;background:#f8f6ff;border:2px dashed #c5b5f5}
+.neben .lbl{font-size:1.05rem;color:var(--muted);font-weight:600;margin-bottom:4px}
+.ladder{display:flex;flex-direction:column;align-items:center;gap:10px;margin:8px 0}
+.rung{display:flex;align-items:center;gap:14px;font-size:1.35rem;font-weight:700;padding:12px 22px;border-radius:16px;width:min(100%,520px)}
+.rung span:first-child{font-size:1.9rem}
+.rung.r1{background:#fff3bf}.rung.r2{background:#d3f9d8}.rung.r3{background:#d0ebff}
+.sol{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sol .expr{font-size:1.45rem}
+.steps .expr{font-size:1.55rem}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (orientation:portrait){.vs{grid-template-columns:1fr}}
+.kid{display:flex;gap:14px;align-items:center;background:#fff;border-radius:16px;padding:12px 16px;border:2px solid var(--line)}
+.kid .big-emoji{font-size:2.8rem}
+.law{border-left:6px solid var(--pri);padding-left:14px;margin:10px 0}
+.law b{color:var(--pri)}
+@media (max-width:640px){.opb{min-width:44px;height:44px}.sol .expr{font-size:1.2rem}}
+
+/* ---- Ergänzungen: Wiederholungskurs ---- */
+:root{--pri:#0b7285;--pri2:#e3f6f8}
+.slot.active{box-shadow:0 0 0 4px rgba(11,114,133,.22)}
+.hero{background:linear-gradient(135deg,#0b7285,#15aabf)}
+.opb.sel,.op.sel{border-color:var(--pri);color:var(--pri)}
+.neben{background:#f0fafb;border-color:#99e9f2}
+/* Vorzeichen in der Antwort */
+.sgn{display:inline-flex;align-items:center;justify-content:center;min-width:.75em;height:1.45em;margin-right:.08em;border-radius:10px;
+  border:3px dashed transparent;color:var(--ink);cursor:pointer;font-weight:700}
+.sgn:empty::before{content:"±";color:#c3ccd9;font-size:.6em;font-weight:600}
+.sgn.on{color:var(--bad)}
+.ans.bad .sgn{color:var(--bad)}
+.numpad button.pm{background:#fff4e6;border-color:#ffd8a8;color:#d9480f;font-size:1.6rem}
+/* Doppelbruch */
+.fr.dbl{font-size:1em;margin:0 .2em}
+.fr.dbl>span{padding:.08em .25em;align-items:center;gap:.2em}
+.fr.dbl>span:first-child{border-bottom:.12em solid currentColor}
+.fr.dbl .fr{font-size:.85em}
+/* Rechenarten-Übersicht */
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (orientation:portrait){.grid4{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.grid4{grid-template-columns:1fr}}
+.opcard{background:#fff;border-radius:18px;padding:14px 18px;border-top:8px solid var(--c);box-shadow:0 2px 10px rgba(30,50,90,.07);font-size:1.1rem;line-height:1.45}
+.opcard h3{margin:0 0 .2em;font-size:1.3rem;display:flex;align-items:center;gap:10px}
+.opcard h3 .sym{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:var(--c);color:#fff;font-size:1.6rem}
+.opcard .lbl{font-size:.9rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-top:8px}
+.opcard .expr{font-size:1.35rem}
+.c-add{--c:#2b8a3e}.c-sub{--c:#e8590c}.c-mul{--c:#1c7ed6}.c-div{--c:#ae3ec9}
+/* Regel-Sortierer */
+.opsel{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.opsel button{width:82px;height:82px;border-radius:20px;border:3px solid var(--line);background:#fff;font-size:2.4rem;font-weight:700;box-shadow:0 3px 0 var(--line)}
+.opsel button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri)}
+.opsel button.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.opsel button.bad{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.rule{font-size:1.4rem;font-weight:700;text-align:center;padding:14px 10px;background:#fff9db;border-radius:16px}
+.choice2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.choice2 .opt{justify-content:center;text-align:center;font-weight:600}
+.wrong{text-decoration:line-through;text-decoration-color:var(--bad);text-decoration-thickness:3px}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.four{grid-template-columns:1fr}}
+.four .card .expr{font-size:1.7rem}
+.namegrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+.namegrid .opt{justify-content:center;font-weight:700}
+table.terms{border-collapse:separate;border-spacing:0 8px;width:100%;font-size:1.2rem}
+table.terms td{background:#fff;padding:10px 12px}
+table.terms td:first-child{border-radius:14px 0 0 14px;font-weight:700;width:70px;text-align:center;font-size:1.6rem}
+table.terms td:last-child{border-radius:0 14px 14px 0}
+table.terms b{color:var(--pri)}
+.nl{width:100%;max-width:640px;height:auto;display:block;margin:6px auto}
+.sgn.lock{pointer-events:none}
+.numpad button.tab{grid-column:1/-1;height:56px}
+@media (orientation:portrait){.numpad{grid-template-columns:repeat(7,1fr)}.numpad button.tab{grid-column:auto;height:62px}}
+@media (max-width:640px){.numpad button.tab{height:52px}}
+/* ---- Sachaufgaben-Kurs ---- */
+:root{--pri:#5f3dc4;--pri2:#f3f0ff}
+.slot.active{box-shadow:0 0 0 4px rgba(95,61,196,.22)}
+.hero{background:linear-gradient(135deg,#5f3dc4,#ae3ec9)}
+.storycard{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;background:#fff9db;border:2px solid #ffe066}
+.storycard .sico{font-size:2.4rem;line-height:1}
+.storycard .stxt{flex:1 1 300px;font-size:1.25rem;line-height:1.6}
+.storycard .stxt .fr{font-size:.95em}
+.storycard .frage{display:block;margin-top:6px;font-weight:700}
+.storycard .spic{flex:1 1 100%;text-align:center}
+.way{background:#f8f9fa;border:2px dashed #ced4da}
+.way h3{margin:0 0 6px;font-size:1.1rem;color:var(--muted)}
+.wline{font-size:1.2rem;line-height:1.7;padding:2px 0;display:flex;flex-wrap:wrap;align-items:center;gap:.3em}
+.wline .fr{font-size:.95em}
+.unit{font-size:.8em;color:#495057;margin-left:.15em}
+.tipbtn{margin-top:12px;font-size:1.05rem;min-height:50px}
+#tips .tip{margin-top:10px}
+.pic{width:100%;height:auto;display:block;margin:8px auto}
+.glasses{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:1.8rem;margin:8px 0}
+.gsep{width:16px}
+table.dreisatz{border-collapse:collapse;margin:10px auto;font-size:1.35rem}
+table.dreisatz td{padding:8px 16px;border-bottom:2px solid #dee2e6;text-align:center}
+table.dreisatz td.op{color:var(--pri);font-weight:700;font-size:1.1rem;border:none}
+table.dreisatz tr:first-child td{font-weight:700;color:var(--muted);font-size:1.05rem}
+.steps4{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.steps4{grid-template-columns:1fr}}
+.steps4 div{background:#fff;border-radius:16px;padding:12px 16px;border-left:8px solid var(--pri);font-size:1.15rem;line-height:1.45}
+.steps4 b.n{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--pri);color:#fff;align-items:center;justify-content:center;margin-right:8px}
+table.sig{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:1.15rem}
+table.sig td{background:#fff;padding:10px 12px;vertical-align:middle}
+table.sig td:first-child{border-radius:14px 0 0 14px;font-weight:700}
+table.sig td:nth-child(2){font-size:1.6rem;text-align:center;color:var(--pri);font-weight:700;width:60px}
+table.sig td:last-child{border-radius:0 14px 14px 0}
+.ds{display:inline-block;min-width:4.2em;text-align:center}
+.dop{display:inline-block;min-width:2.6em;color:var(--pri);font-weight:700;font-size:.8em}
+.steps .expr:first-child .ds:first-child{margin-left:2.6em}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ---------- Hilfsfunktionen ---------- */
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[rnd(0,a.length-1)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const NEG='−';
+const R=(p,q)=>{if(q<0){p=-p;q=-q}const g=gcd(p,q)||1;return{p:p/g,q:q/g}};
+const absV=v=>({p:Math.abs(v.p),q:v.q});
+const F=(z,n,c='')=>`<span class="fr ${c}"><span>${z}</span><span>${n}</span></span>`;
+const D=o=>{const s=o.s<0?NEG:'';let h;if(!o.z)h=`${o.w||0}`;else if(o.w)h=`${o.w}${F(o.z,o.n)}`;else h=F(o.z,o.n);return `<span class="mx">${s}${h}</span>`};
+const toR=o=>R((o.s<0?-1:1)*((o.w||0)*(o.n||1)+(o.z||0)),o.n||1);
+const mixedOf=r=>{const s=r.p<0?-1:1,p=Math.abs(r.p);if(r.q===1)return{w:p,s};const w=Math.floor(p/r.q);return{w,z:p-w*r.q,n:r.q,s}};
+const fr=v=>`<span class="mx">${v.p<0?NEG:''}${v.q===1?Math.abs(v.p):F(Math.abs(v.p),v.q)}</span>`;
+const isMx=v=>v.q>1&&Math.abs(v.p)>v.q;
+const mxv=v=>isMx(v)?D(mixedOf(v)):fr(v);
+const fin=v=>isMx(v)?`${fr(v)} = ${D(mixedOf(v))}`:fr(v);
+const par=h=>`<span class="par">(</span>${h}<span class="par">)</span>`;
+const mp=v=>v.p<0?par(mxv(v)):mxv(v);
+const slot=(k,c='')=>`<span class="slot ${c}" data-k="${k}"></span>`;
+const ansMixed=(p='')=>`<span class="ans"><span class="sgn" data-sg="${p}"></span>${slot(p+'w','w')}${F(slot(p+'z'),slot(p+'n'))}</span>`;
+const val=el=>el?(el.dataset.v||''):'';
+const readMixed=(root,p='')=>{const g=k=>val(root.querySelector(`.slot[data-k="${p+k}"]`));const sg=root.querySelector(`.sgn[data-sg="${p}"]`);
+  return{w:g('w'),z:g('z'),n:g('n'),neg:!!(sg&&sg.classList.contains('on'))}};
+function markSlots(els,cls){els.forEach(e=>{if(!e)return;e.classList.remove('ok','bad','active');e.classList.add(cls);
+  if(cls==='ok'){e.classList.add('lock');const a=e.closest('.ans'),s=a&&a.querySelector('.sgn');s&&s.classList.add('lock')}})}
+const slotsOf=(root,p='')=>['w','z','n'].map(k=>root.querySelector(`.slot[data-k="${p+k}"]`)).filter(Boolean);
+
+/* Antwort beurteilen: target = {p,q} */
+function judge(a,t){
+  const {w,z,n}=a;
+  if(!w&&!z&&!n) return {s:'empty',msg:'Tippe zuerst deine Antwort ein.'};
+  if((z&&!n)||(!z&&n)) return {s:'incomplete',msg:'Fülle Zähler <b>und</b> Nenner aus – oder bei einer ganzen Zahl nur das große Feld links.'};
+  const W=+w||0,Z=+z||0,N=n?+n:1;
+  if(n&&N===0) return {s:'incomplete',msg:'Der Nenner darf nie 0 sein!'};
+  const P=(a.neg?-1:1)*(W*N+Z),Q=N;
+  if(P*t.q!==Q*t.p){
+    if(t.p!==0&&Math.abs(P)*t.q===Q*Math.abs(t.p)) return {s:'sign',P,Q,msg:t.p<0?'Der Betrag stimmt – aber das Ergebnis ist <b>negativ</b>! Tippe auf <b>±</b>.':'Der Betrag stimmt – aber das Ergebnis ist <b>positiv</b>! Nimm das Minus weg (Taste <b>±</b>).'};
+    return {s:'wrong',P,Q};}
+  if(z&&Z>0&&gcd(Z,N)>1) return {s:'unreduced',msg:'Der Wert stimmt – aber du kannst das Ergebnis noch <b>kürzen</b>!'};
+  if(w&&z&&Z>=N) return {s:'unreduced',msg:'Der Wert stimmt – aber bei einer gemischten Zahl muss der Bruch kleiner als 1 sein.'};
+  if(!w&&z&&Z>N) return {s:'unreduced',msg:'Der Wert stimmt – schreibe das Ergebnis aber als <b>gemischte Zahl</b> (Ganze ins große Feld).'};
+  return {s:'ok'};
+}
+
+/* ---------- Terme ---------- */
+/* Schreibweise: 3/4 Bruch, 1_1/2 gemischte Zahl, -3/4 negativ, * mal, : geteilt, [Zähler|Nenner] Doppelbruch */
+const OPS={'+':'+','-':'−','*':'·',':':':'};
+const isPunkt=o=>o==='*'||o===':';
+function tok(s){const out=[];let neg=false;
+  s.match(/\d+_\d+\/\d+|\d+\/\d+|\d+|[()+\-*:\[\]|]/g).forEach(t=>{let m;const prev=out[out.length-1];
+    if(t==='-'&&(!prev||prev.t==='('||prev.t==='['||prev.t==='|'||prev.t==='o')){neg=true;return}
+    let d=null;
+    if((m=t.match(/^(\d+)_(\d+)\/(\d+)$/)))d={w:+m[1],z:+m[2],n:+m[3]};
+    else if((m=t.match(/^(\d+)\/(\d+)$/)))d={z:+m[1],n:+m[2]};
+    else if(/^\d+$/.test(t))d={w:+t};
+    if(d){if(neg){d.s=-1;neg=false}out.push({t:'n',d});return}
+    if('()[]|'.includes(t)){out.push({t});return}
+    out.push({t:'o',o:t})});
+  return out}
+let NID=0;
+function parse(tokens){
+  let i=0;const mk=(o,l,r)=>({id:++NID,op:o,l,r});
+  const prim=()=>{const t=tokens[i++];
+    if(t.t==='('){const e=expr();i++;if(e.op)e.par=true;else e.wrap=true;return e}
+    if(t.t==='['){const l=expr();i++;const r=expr();i++;l.dp=true;r.dp=true;const n=mk(':',l,r);n.dbl=true;return n}
+    return{v:toR(t.d),d:t.d}};
+  const term=()=>{let e=prim();while(i<tokens.length&&tokens[i].t==='o'&&isPunkt(tokens[i].o)){const o=tokens[i++].o;e=mk(o,e,prim())}return e};
+  const expr=()=>{let e=term();while(i<tokens.length&&tokens[i].t==='o'){const o=tokens[i++].o;e=mk(o,e,term())}return e};
+  return expr();
+}
+const P_=s=>parse(tok(s));
+function calc(o,a,b){if(!a||!b)return null;let p,q;
+  if(o==='+'){p=a.p*b.q+b.p*a.q;q=a.q*b.q}else if(o==='-'){p=a.p*b.q-b.p*a.q;q=a.q*b.q}
+  else if(o==='*'){p=a.p*b.p;q=a.q*b.q}else{if(b.p===0)return null;p=a.p*b.q;q=a.q*b.p}
+  return R(p,q)}
+const isLeaf=n=>!n.op;
+const evalT=n=>isLeaf(n)?n.v:calc(n.op,evalT(n.l),evalT(n.r));
+const valOf=s=>evalT(P_(s));
+function replaceNode(root,target,nw){if(root===target)return nw;if(isLeaf(root))return root;root.l=replaceNode(root.l,target,nw);root.r=replaceNode(root.r,target,nw);return root}
+function unfresh(n){delete n.fresh;if(!isLeaf(n)){unfresh(n.l);unfresh(n.r)}}
+function readyNodes(root){const out=[];(function walk(n,d){if(isLeaf(n))return;const dd=d+(n.par||n.dp?1:0);
+  if(isLeaf(n.l)&&isLeaf(n.r))out.push({n,d:dd,pk:isPunkt(n.op)?1:0});walk(n.l,dd);walk(n.r,dd)})(root,0);return out}
+function allowed(root){const r=readyNodes(root);let b=null;r.forEach(x=>{if(!b||x.d>b.d||(x.d===b.d&&x.pk>b.pk))b=x});return r.filter(x=>x.d===b.d&&x.pk===b.pk).map(x=>x.n)}
+function renderT(n,o={},first=true){
+  if(isLeaf(n)){let h=n.d?D(n.d):mxv(n.v);if(n.v.p<0&&(!first||n.wrap))h=par(h);return n.fresh?`<span class="fresh">${h}</span>`:h}
+  if(n.dbl)return `<span class="fr dbl"><span>${renderT(n.l,o,true)}</span><span>${renderT(n.r,o,true)}</span></span>`;
+  const inFirst=n.par?true:first;
+  let h=`${renderT(n.l,o,inFirst)}<span class="op">${OPS[n.op]}</span>${renderT(n.r,o,false)}`;
+  if(n.par)h=par(h);
+  return h;
+}
+const T=s=>`<span class="term">${renderT(P_(s))}</span>`;
+
+/* ---------- Nebenrechnungen ---------- */
+function resSteps(st,p,q){const r=R(p,q);if(!(r.p===p&&r.q===q)||q===1)st.push(fr(r));if(isMx(r))st.push(D(mixedOf(r)));return st}
+function addSubPos(o,a,b){
+  const r=calc(o,a,b),op=OPS[o],st=[];
+  if(a.q===1&&b.q===1)return [fr(r)];
+  const L=lcm(a.q,b.q);
+  if(isMx(a)||isMx(b)||a.q===1||b.q===1){ /* Ganze und Bruchteile getrennt */
+    const W1=Math.floor(a.p/a.q),x=(a.p-W1*a.q)*L/a.q,W2=Math.floor(b.p/b.q),y=(b.p-W2*b.q)*L/b.q;
+    const M_=(w,z)=>z===0?`<span>${w}</span>`:w===0?F(z,L):`<span class="mx">${w}${F(z,L)}</span>`;
+    if((x&&a.q!==L)||(y&&b.q!==L))st.push(`${M_(W1,x)} ${op} ${M_(W2,y)}`);
+    let W,z;
+    if(o==='+'){W=W1+W2;z=x+y}
+    else if(x>=y){W=W1-W2;z=x-y}
+    else{st.push(`${M_(W1-1,x+L)} ${op} ${M_(W2,y)}`);W=W1-1-W2;z=x+L-y}
+    const same=z<L&&(z===0||gcd(z,L)===1);
+    if(!same)st.push(M_(W,z));
+    st.push(mxv(r));return st;
+  }
+  const x=a.p*L/a.q,y=b.p*L/b.q,p=o==='+'?x+y:x-y;
+  if(a.q!==b.q)st.push(`${F(x,L)} ${op} ${F(y,L)}`);
+  if(p===0){st.push('0');return st}
+  st.push(F(p,L));if(gcd(p,L)>1||isMx(r))st.push(mxv(r));return st;
+}
+function mulDivPos(o,a,b){
+  const st=[];
+  if(isMx(a)||isMx(b))st.push(`${fr(a)} ${OPS[o]} ${fr(b)}`);
+  if(o===':'){const k={p:b.q,q:b.p};st.push(`${fr(a)} · ${fr(k)}`);b=k}
+  st.push(F(`${a.p} · ${b.p}`,`${a.q} · ${b.q}`));
+  return resSteps(st,a.p*b.p,a.q*b.q);
+}
+const hasOp=x=>/ [+−·:] /.test(x.replace(/<span class="fr[^"]*"><span>[^<]*<\/span><span>[^<]*<\/span><\/span>/g,''));
+const negSteps=(h,inner)=>[`${NEG}${par(h)}`,...inner.map(x=>hasOp(x)?`${NEG}${par(x)}`:`<span class="mx">${NEG}${x}</span>`)];
+function steps(o,a,b){
+  if(o==='+'||o==='-'){
+    if(b.p<0){const B=absV(b),o2=o==='+'?'-':'+';return [`${mxv(a)} ${OPS[o2]} ${mxv(B)}`,...steps(o2,a,B)]}
+    if(a.p<0){const A=absV(a);
+      if(o==='+')return [`${mxv(b)} − ${mxv(A)}`,...steps('-',b,A)];
+      return negSteps(`${mxv(A)} + ${mxv(b)}`,steps('+',A,b))}
+    if(o==='-'&&a.p*b.q<b.p*a.q)return negSteps(`${mxv(b)} − ${mxv(a)}`,steps('-',b,a));
+    return addSubPos(o,a,b);
+  }
+  if(a.p===0)return ['0'];
+  if(a.p<0||b.p<0){const A=absV(a),B=absV(b),inner=mulDivPos(o,A,B),h=`${mxv(A)} ${OPS[o]} ${mxv(B)}`;
+    return (a.p<0)!==(b.p<0)?negSteps(h,inner):[h,...inner]}
+  return mulDivPos(o,a,b);
+}
+const detail=(o,a,b)=>`${mxv(a)} ${OPS[o]} ${mp(b)} = ${steps(o,a,b).join(' = ')}`;
+function calcHint(o,a,b){
+  if(a.p<0||b.p<0){
+    if(isPunkt(o))return '<b>Vorzeichenregel:</b> Gleiche Vorzeichen ergeben Plus, verschiedene Vorzeichen ergeben Minus. Dann rechnest du ohne Vorzeichen wie gewohnt.';
+    if(b.p<0)return o==='+'?'Plus eine negative Zahl heißt <b>minus</b>: a + (−b) = a − b.':'Minus eine negative Zahl heißt <b>plus</b>: a − (−b) = a + b.';
+    return o==='+'?'Die negative Zahl steht vorne – tausche: <b>−a + b = b − a</b>. Ist a größer, wird das Ergebnis negativ.':'Beide Zahlen „ziehen nach unten“: <b>−a − b = −(a + b)</b>.';}
+  if(o==='-'&&a.p*b.q<b.p*a.q)return 'Du ziehst eine <b>größere</b> Zahl ab – das Ergebnis wird <b>negativ</b>. Rechne „größere minus kleinere“ und setze ein Minus davor.';
+  if(o==='+'||o==='-'){
+    if(isMx(a)||isMx(b)||a.q===1||b.q===1)return 'Bei gemischten Zahlen rechnest du <b>Ganze und Brüche getrennt</b> (gleiche Nenner!). Reicht beim Subtrahieren der Bruchteil nicht, wandle 1 Ganzes um.';
+    return a.q===b.q?'Gleiche Nenner: Rechne nur mit den Zählern, der Nenner bleibt.':`Bringe die Brüche zuerst auf einen <b>gemeinsamen Nenner</b> (Hauptnenner ${lcm(a.q,b.q)}).`;}
+  const mx=isMx(a)||isMx(b)?' Gemischte Zahlen wandelst du dafür zuerst in <b>unechte Brüche</b> um.':'';
+  if(o==='*')return 'Multiplizieren: <b>Zähler mal Zähler, Nenner mal Nenner</b>. Eine ganze Zahl schreibst du als Bruch mit Nenner 1.'+mx;
+  return 'Dividieren: Multipliziere mit dem <b>Kehrbruch</b> der zweiten Zahl.'+mx;}
+/* Kompletter Lösungsweg */
+function solSteps(root){
+  let cur=JSON.parse(JSON.stringify(root));const out=[{h:renderT(cur),nr:''}];
+  while(!isLeaf(cur)){const A=allowed(cur);const nr=[];
+    A.forEach(n=>{const v=calc(n.op,n.l.v,n.r.v);nr.push((n.dbl?'Hauptbruchstrich = geteilt: ':'')+detail(n.op,n.l.v,n.r.v));cur=replaceNode(cur,n,{v,fresh:true})});
+    out.push({h:renderT(cur),nr:nr.join(' ; &nbsp; ')});unfresh(cur)}
+  return out;
+}
+function solHtml(s){const st=solSteps(P_(s));
+  if(st.length===2)return `<div class="sol"><div class="expr"><span class="term">${st[1].nr}</span></div></div>`;
+  return `<div class="sol">${st.map((x,i)=>{const last=i===st.length-1;
+    return `<div class="expr">${i?'= ':''}${last?'<b>'+x.h+'</b>':x.h}</div>${x.nr?`<div class="muted" style="font-size:1.2rem;margin-left:1.4em">NR: <span class="term">${x.nr}</span></div>`:''}`}).join('')}</div>`}
+function hintFor(s,j){
+  if(j&&j.s==='sign')return j.msg;
+  const t=P_(s);
+  if(t.dbl&&(t.l.op||t.r.op))return 'Rechne zuerst Zähler und Nenner des Doppelbruchs aus. Der Hauptbruchstrich bedeutet dann „geteilt“.';
+  if(t.dbl)return 'Der Hauptbruchstrich bedeutet „geteilt“: Zähler <b>:</b> Nenner – also mal dem Kehrbruch.';
+  if(t.op&&isLeaf(t.l)&&isLeaf(t.r))return calcHint(t.op,t.l.v,t.r.v);
+  return 'Gehe Schritt für Schritt vor: <b>Klammer vor Punkt vor Strich</b>.';
+}
+
+/* ---------- Speicher ---------- */
+const KEY='bruchsach_v1';
+let P={done:{},stars:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.done)P=Object.assign(P,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+function burst(e='🎉'){const d=document.createElement('div');d.className='burst';d.textContent=e;document.body.appendChild(d);setTimeout(()=>d.remove(),1300)}
+
+/* ---------- Seitenbausteine ---------- */
+const staticPage=(title,html)=>({title,pad:false,render:()=>html+'<div id="fb" class="fb"></div>',init(root,api){api.unlock()}});
+function mcPage(title,intro,q,opts,extra=''){
+  return {title,pad:false,
+    render(){this.order=shuffle(opts.map((_,i)=>i));return `${intro}<div class="card"><p class="q">${q}</p><div class="mc">${this.order.map(i=>`<button class="opt" data-i="${i}">${opts[i].h}</button>`).join('')}</div></div>${extra}<div id="fb" class="fb"></div>`},
+    init(root,api){root.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.i];
+      if(o.ok){b.classList.add('ok');root.querySelectorAll('.opt').forEach(x=>x.disabled=true);api.fb('✅ '+(o.why||'Richtig!'),'ok');api.unlock();burst('⭐')}
+      else{b.classList.add('bad');b.disabled=true;api.fb('❌ '+(o.why||'Leider nicht. Versuch es noch einmal!'),'bad')}})}
+  };
+}
+/* Mehrere Auswahlfragen nacheinander */
+function quizPage(title,intro,items,doneMsg){
+  return {title,pad:false,
+    render:()=>`${intro||''}<div class="card" id="qz"></div><div id="fb" class="fb"></div>`,
+    init(root,api){const box=root.querySelector('#qz');let i=0;
+      const draw=()=>{const it=items[i];const ord=it.keep?it.opts.map((_,k)=>k):shuffle(it.opts.map((_,k)=>k));
+        box.innerHTML=`<p class="muted">Frage ${i+1} von ${items.length}</p>${it.q}<div class="${it.cls||'mc'}">${ord.map(k=>`<button class="opt" data-k="${k}">${it.opts[k].h}</button>`).join('')}</div>`;
+        api.fb('','');
+        box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=it.opts[+b.dataset.k];
+          if(o.ok){b.classList.add('ok');box.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+            api.fb(`✅ ${o.why||it.why||'Richtig!'}<br><button class="fbtn" id="nx">${i<items.length-1?'Nächste Frage ›':'Fertig ✓'}</button>`,'ok');root.querySelector('#nx').onclick=next}
+          else{b.classList.add('bad');b.disabled=true;api.fb('❌ '+(o.why||it.no||'Leider nicht. Versuch es noch einmal!'),'bad')}})};
+      const next=()=>{i++;if(i<items.length)draw();else{box.innerHTML=`<p class="q">🎉 ${doneMsg||'Super, alles richtig!'}</p>`;api.fb('','');api.unlock();burst()}};
+      draw();}};
+}
+/* Aufgaben mit Zahlenfeld nacheinander */
+function seqPage(title,intro,items,doneMsg){
+  return {title,pad:true,
+    render(){return `${intro}<div class="card" id="seq"></div><div id="fb" class="fb"></div>`},
+    init(root,api){
+      let i=0,tries=0;const box=root.querySelector('#seq');
+      const draw=()=>{const it=items[i];tries=0;
+        box.innerHTML=`<p class="muted">Aufgabe ${i+1} von ${items.length}</p>${it.pre||''}<div class="expr">${it.q} ${ansMixed()}</div>`;
+        api.focusFirst();api.fb('','');};
+      draw();
+      api.setCheck(()=>{
+        if(i>=items.length) return;
+        const it=items[i];const els=slotsOf(box);
+        if(box.dataset.solved){next();return}
+        const j=judge(readMixed(box),it.t);
+        if(j.s==='empty'||j.s==='incomplete'){api.fb(j.msg,'warn');return}
+        if(j.s==='unreduced'){api.fb('🤏 '+j.msg,'warn');return}
+        if(j.s==='ok'){markSlots(els,'ok');box.dataset.solved=1;
+          api.fb(`✅ Richtig! ${it.after||''}<br><button class="fbtn" id="nx">${i<items.length-1?'Nächste Aufgabe ›':'Fertig ✓'}</button>`,'ok');
+          root.querySelector('#nx').onclick=next;return}
+        tries++;markSlots(els,'bad');
+        if(j.s==='sign'&&tries<3){api.fb('❌ '+j.msg,'bad');return}
+        api.fb('❌ Noch nicht. '+(tries>1&&it.sol?'So geht es:'+it.sol:(it.hint||'Versuch es noch einmal!')),'bad');
+      });
+      const next=()=>{delete box.dataset.solved;i++;
+        if(i<items.length){draw()}else{box.innerHTML=`<p class="q">🎉 ${doneMsg||'Super, alle Aufgaben gelöst!'}</p>`;api.fb('','');api.unlock();burst()}};
+    }
+  };
+}
+const qi=(s,hint)=>({q:`${T(s)} =`,t:valOf(s),hint:(hint||hintFor(s))+' Versuch es noch einmal!',sol:solHtml(s)});
+const qt=(txt,s,hint)=>({pre:`<p class="sach">${txt}</p>`,q:'',t:valOf(s),hint:(hint||'Schreibe dir zuerst den Term auf.')+' Versuch es noch einmal!',sol:`<div class="expr sm" style="margin-top:6px">Term: ${T(s)}</div>`+solHtml(s)});
+/* Beispiele Schritt für Schritt aufdecken. Schritt = Zeile oder [Zeile, Erklärung] */
+function revealPage(title,top,exs,bottom=''){
+  const line=x=>{const [h,nr]=Array.isArray(x)?x:[x,''];return `<div class="expr">${h}</div>${nr?`<div class="muted" style="font-size:1.05rem;margin:-2px 0 6px 1.4em">${nr}</div>`:''}`};
+  return {title,pad:false,
+    render:()=>top+exs.map((e,i)=>`<div class="card"><h3>${e.t}</h3>${e.tip?`<p class="muted">💡 ${e.tip}</p>`:''}<div class="steps" id="ex${i}"></div>
+      <button class="btn sec" data-i="${i}" style="margin-top:12px">Nächster Schritt ›</button></div>`).join('')+bottom+'<div id="fb" class="fb"></div>',
+    init(root,api){const c=exs.map(()=>1);const upd=i=>{root.querySelector('#ex'+i).innerHTML=exs[i].s.slice(0,c[i]).map(line).join('')};
+      exs.forEach((_,i)=>upd(i));
+      root.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;c[i]++;upd(i);
+        if(c[i]>=exs[i].s.length){b.disabled=true;b.textContent='✓ Fertig'}
+        if(c.every((x,k)=>x>=exs[k].s.length)){api.fb('✅ Prima, du hast alle Beispiele angeschaut!','ok');api.unlock()}})}};
+}
+/* Regeln den Rechenarten zuordnen (Mehrfachauswahl) */
+function sortPage(title,intro,items){
+  const KEYS=['+','-','*',':'];
+  return {title,pad:false,
+    render:()=>`${intro||''}<div class="card" id="so"></div><div id="fb" class="fb"></div>`,
+    init(root,api){const box=root.querySelector('#so');let i=0,tries=0;
+      const draw=()=>{const it=items[i];tries=0;
+        box.innerHTML=`<p class="muted">Regel ${i+1} von ${items.length} · Tippe <b>alle</b> Rechenarten an, zu denen die Regel passt.</p><div class="rule">${it.r}</div>
+          <div class="opsel">${KEYS.map(k=>`<button data-o="${k}">${OPS[k]}</button>`).join('')}</div>
+          <div style="text-align:center;margin-top:16px"><button class="btn" id="chk">Prüfen ✓</button></div>`;
+        api.fb('','');
+        box.querySelectorAll('.opsel button').forEach(b=>b.onclick=()=>{if(b.disabled)return;b.classList.remove('bad');b.classList.toggle('on')});
+        box.querySelector('#chk').onclick=check};
+      const showDone=pre=>{const it=items[i];box.querySelectorAll('.opsel button').forEach(b=>{b.classList.remove('on','bad');if(it.ops.includes(b.dataset.o))b.classList.add('ok');b.disabled=true});
+        box.querySelector('#chk').style.display='none';
+        api.fb(`${pre} ${it.why}<br><button class="fbtn" id="nx">${i<items.length-1?'Nächste Regel ›':'Fertig ✓'}</button>`,pre==='✅'?'ok':'info');root.querySelector('#nx').onclick=next};
+      const check=()=>{const it=items[i];const sel=[...box.querySelectorAll('.opsel button.on')].map(b=>b.dataset.o);
+        if(!sel.length){api.fb('Tippe zuerst mindestens ein Rechenzeichen an.','warn');return}
+        const ok=sel.length===it.ops.length&&sel.every(o=>it.ops.includes(o));
+        if(ok){showDone('✅');burst('⭐');return}
+        tries++;
+        if(tries>=2){showDone('💡 So ist es richtig:');return}
+        const extra=sel.filter(o=>!it.ops.includes(o)),miss=it.ops.filter(o=>!sel.includes(o));
+        box.querySelectorAll('.opsel button').forEach(b=>{if(extra.includes(b.dataset.o)){b.classList.remove('on');b.classList.add('bad')}});
+        api.fb('❌ Nicht ganz. '+(extra.length?'Rot markiert passt nicht. ':'')+(miss.length?'Es fehlt noch eine Rechenart.':''),'bad')};
+      const next=()=>{i++;if(i<items.length)draw();else{box.innerHTML='<p class="q">🎉 Klasse! Du kennst die Unterschiede.</p>';api.fb('','');api.unlock();burst()}};
+      draw();}};
+}
+/* Mehrere Aufgaben gleichzeitig (Raster) */
+function gridPage(title,intro,terms,okMsg){
+  return {title,pad:true,
+    render:()=>`${intro}<div class="four">${terms.map((s,k)=>`<div class="card"><div class="expr">${T(s)} =</div><div class="expr" style="margin-top:8px">${ansMixed('g'+k)}</div></div>`).join('')}</div><div id="fb" class="fb"></div>`,
+    init(root,api){api.focusFirst();const tries=terms.map(()=>0);
+      api.setCheck(()=>{const js=terms.map((s,k)=>judge(readMixed(root,'g'+k),valOf(s)));
+        const e=js.findIndex(j=>j.s==='empty'||j.s==='incomplete');
+        if(e>=0){api.fb(`Rechne alle ${terms.length} Aufgaben aus. `+(js[e].s==='incomplete'?js[e].msg:''),'warn');return}
+        const msgs=[];
+        js.forEach((j,k)=>{const els=slotsOf(root,'g'+k);if(j.s==='ok'){markSlots(els,'ok');return}
+          if(j.s==='unreduced'){msgs.push(`${T(terms[k])}: 🤏 ${j.msg}`);return}
+          markSlots(els,'bad');tries[k]++;
+          const s=terms[k];msgs.push(tries[k]>1?`${T(s)}: So geht es:<div class="expr sm">${solHtml(s)}</div>`:`${T(s)}: ${hintFor(s,j)}`)});
+        if(js.every(j=>j.s==='ok')){api.fb('✅ '+okMsg,'ok');api.unlock();burst();return}
+        api.fb('❌ Noch nicht alles richtig.<br>'+msgs.join('<br>'),'bad')});
+    }};
+}
+
+/* ---------- Training ---------- */
+const DEN=[2,3,4,5,6,8,10,12];
+const rf=()=>{const n=pick(DEN);let z;do{z=rnd(1,n-1)}while(gcd(z,n)!==1);return `${z}/${n}`};
+const rm=()=>{const n=pick([2,3,4,5,6,8]);let z;do{z=rnd(1,n-1)}while(gcd(z,n)!==1);return `${rnd(1,4)}_${z}/${n}`};
+function fill(tpl){return tpl.replace(/[AWMN]/g,(x,off)=>{
+  if(x==='A')return rf();if(x==='W')return ''+rnd(2,6);if(x==='M')return rm();
+  const f=Math.random()<.25?rm():rf();if(Math.random()<.55)return off===0?`-${f}`:`(-${f})`;return f})}
+function okTerm(s,o){
+  let bad=false,mq=1,mp_=1;
+  (function ev(n){if(isLeaf(n))return n.v;const v=calc(n.op,ev(n.l),ev(n.r));
+    if(!v||v.p===0||(!o.neg&&v.p<0)){bad=true;return{p:1,q:1}}mq=Math.max(mq,v.q);mp_=Math.max(mp_,Math.abs(v.p));return v})(P_(s));
+  if(bad||mq>(o.maxQ||48)||mp_>150)return null;
+  const v=valOf(s);if(v.q>24||Math.abs(v.p/v.q)>30)return null;
+  if(o.neg&&!/-\d/.test(s)&&v.p>0)return null;
+  if(o.test&&!o.test(v,s))return null;
+  return v;
+}
+function genFrom(tpls,o={}){for(let k=0;k<4000;k++){const s=fill(pick(tpls));const v=okTerm(s,o);if(v)return{s,v}}return{s:'1/2 + 1/4',v:valOf('1/2 + 1/4')}}
+const G1=()=>genFrom(['A + A','A - A','A * A','A : A','A + A','A - A','A * A','A : A','A * W','W : A','A : W'],{maxQ:60,test:(v,s)=>!/^(\d+\/\d+) . \1$/.test(s)});
+const G2=()=>genFrom(['M + M','M - M','M * M','M : M','M * W','W : M','M : W','M - A','W - M','M + A','A * M','M : A'],{maxQ:60});
+const G3=()=>genFrom(['N + N','N - N','N * N','N : N','N * W','A - M','N - A','A + N','N : W'],{neg:true,maxQ:60});
+const NAMES={'+':'die Summe','-':'die Differenz','*':'das Produkt',':':'den Quotienten'};
+function G4(){
+  const num=x=>T(x.replace(/[()]/g,''));
+  for(let k=0;k<4000;k++){
+    const kind=rnd(0,5),o=pick(['+','-','*',':']);
+    const X=Math.random()<.5?rm():rf(),Y=Math.random()<.25?(Math.random()<.5?`(-${rf()})`:''+rnd(2,6)):(Math.random()<.4?rm():rf()),Z=''+rnd(2,8);
+    let s,txt;
+    if(kind<3){s=`${X} ${o} ${Y}`;txt=`Berechne ${NAMES[o]} aus ${num(X)} und ${num(Y)}.`}
+    else if(kind===3){const o2=pick(['+','-']);s=`(${X} ${o2} ${Y.replace(/[()]/g,'').replace(/^-/,'')}) * ${Z}`;txt=`Multipliziere ${NAMES[o2]} aus ${num(X)} und ${num(Y.replace(/[()]/g,'').replace(/^-/,''))} mit ${Z}.`}
+    else if(kind===4){const o2=pick(['+','-']);const y=Y.replace(/[()]/g,'').replace(/^-/,'');s=`(${X} ${o2} ${y}) : ${Z}`;txt=`Dividiere ${NAMES[o2]} aus ${num(X)} und ${num(y)} durch ${Z}.`}
+    else{const y=Y.replace(/[()]/g,'').replace(/^-/,'');s=`${X} * ${y} - ${Z}`;txt=`Subtrahiere vom Produkt aus ${num(X)} und ${num(y)} die Zahl ${Z}.`}
+    const v=okTerm(s,{neg:true,maxQ:60,test:()=>true});
+    const v2=v||okTerm(s,{maxQ:60});
+    if(v2)return{s,v:v2,txt}}
+  return{s:'1/2 + 1/4',v:valOf('1/2 + 1/4'),txt:'Berechne die Summe aus ½ und ¼.'}
+}
+const G5=()=>genFrom(['[A|A]','[M|A]','[A|W]','[W|A]','[A + A|A]','[A - A|A]','[W|A + A]','[M - A|M + A]','[A * W|A]','[M|M]'],{maxQ:48,test:(v,s)=>!/^\[(\d+\/\d+)\|\1\]$/.test(s)});
+function trainPage(id,title,desc,gen,N){
+  return {title,pad:true,train:id,N,
+    render:()=>`<div class="card muted" style="font-size:1.1rem">${desc}</div>
+      <div class="trainhead"><span id="tn"></span><div class="pdots">${Array.from({length:N},(_,i)=>`<i data-d="${i}">${i+1}</i>`).join('')}</div></div>
+      <div class="card task" id="task"></div><div id="fb" class="fb"></div>`,
+    init(root,api){
+      let tasks,i,tries,stars,solved;
+      const box=root.querySelector('#task'),dots=[...root.querySelectorAll('.pdots i')];
+      const start=()=>{tasks=Array.from({length:N},gen);i=0;stars=0;dots.forEach(d=>d.className='');draw()};
+      const draw=()=>{const t=tasks[i];tries=0;solved=false;
+        root.querySelector('#tn').innerHTML=`Aufgabe <b>${i+1}</b> von ${N}`;dots.forEach((d,k)=>d.classList.toggle('cur',k===i));
+        box.innerHTML=t.txt?`<p class="sach">${t.txt}</p><div class="expr">Ergebnis: ${ansMixed()}</div>`:`<div class="expr">${T(t.s)} = ${ansMixed()}</div>`;
+        api.fb('','');api.focusFirst()};
+      const next=()=>{i++;if(i<N)draw();else finish()};
+      const finish=()=>{P.stars[id]=Math.max(P.stars[id]||0,stars);save();dots.forEach(d=>d.classList.remove('cur'));
+        root.querySelector('#tn').innerHTML='Geschafft!';
+        box.innerHTML=`<div class="summary"><div class="big">${stars>=N-1?'🏆':stars>=N/2?'🥈':'💪'}</div>
+          <p class="q">${stars} von ${N} Aufgaben beim ersten Versuch richtig!</p><p class="stars" style="font-size:2rem">${'★'.repeat(stars)}${'☆'.repeat(N-stars)}</p>
+          <p class="muted">${stars>=N-1?'Hervorragend!':stars>=N/2?'Gut gemacht! Mit etwas Übung schaffst du alle.':'Übe am besten noch eine Runde.'}</p>
+          <button class="btn sec" id="again">🔄 Neue Runde</button></div>`;
+        root.querySelector('#again').onclick=start;api.fb('','');api.unlock();burst(stars>=N-1?'🏆':'🎉')};
+      start();
+      api.setCheck(()=>{if(i>=N)return;const t=tasks[i];
+        if(solved){next();return}
+        const j=judge(readMixed(box),t.v);const els=slotsOf(box);
+        if(j.s==='empty'||j.s==='incomplete'){api.fb(j.msg,'warn');return}
+        if(j.s==='unreduced'){api.fb('🤏 '+j.msg,'warn');return}
+        const nxt=`<br><button class="fbtn" id="nx">${i<N-1?'Nächste Aufgabe ›':'Auswertung ›'}</button>`;
+        const way=(t.txt?`<div class="expr sm" style="margin-top:6px">Term: ${T(t.s)}</div>`:'')+solHtml(t.s);
+        if(j.s==='ok'){markSlots(els,'ok');solved=true;
+          if(tries===0){stars++;dots[i].classList.add('s')}else dots[i].classList.add('k');
+          api.fb(`✅ ${tries===0?'Richtig! ⭐':'Jetzt stimmt es!'}${way}${nxt}`,'ok');root.querySelector('#nx').onclick=next;return}
+        tries++;markSlots(els,'bad');
+        if(tries===1){api.fb('❌ Leider falsch. '+(t.txt&&j.s!=='sign'?'Schreibe dir zuerst den Term auf. ':'')+hintFor(t.s,j)+' Versuch es noch einmal!','bad');return}
+        solved=true;dots[i].classList.add('x');
+        api.fb(`❌ Leider wieder falsch. So wird es gerechnet:${way}${nxt}`,'bad');root.querySelector('#nx').onclick=next;
+      });
+    }};
+}
+/* ---------- Sachaufgaben: Schritt-für-Schritt-Seiten ---------- */
+/* Schritt {k:'mc', q, opts:[{h,ok,why}], done}
+   Schritt {k:'num', q, pre, t:'Term'|{p,q}, unit, tips:[...], sol, done} */
+const U=u=>u?`<span class="unit">${u}</span>`:'';
+function stepPage(title,story,steps,doneMsg,o={}){
+  const hasNum=steps.some(s=>s.k==='num');
+  return {title,pad:hasNum,steps,
+    render:()=>`<div class="card storycard"><div class="sico">${o.ico||'📖'}</div><div class="stxt">${story}</div>${o.pic?`<div class="spic">${o.pic}</div>`:''}</div>
+      <div class="card way" id="way" style="display:none"><h3>📝 Dein Lösungsweg</h3><div id="wl"></div></div>
+      <div class="card" id="st"></div><div id="fb" class="fb"></div>`,
+    init(root,api){
+      const box=root.querySelector('#st'),wl=root.querySelector('#wl'),way=root.querySelector('#way');
+      let i=0,tries=0,tipN=0,solved=false;
+      const addWay=h=>{if(!h)return;way.style.display='';wl.insertAdjacentHTML('beforeend',`<div class="wline">${h}</div>`)};
+      const nextBtn=()=>`<br><button class="fbtn" id="nx">${i<steps.length-1?'Nächster Schritt ›':'Fertig ✓'}</button>`;
+      const draw=()=>{const st=steps[i];tries=0;tipN=0;solved=false;
+        const head=`<p class="muted">Schritt ${i+1} von ${steps.length}</p><p class="q">${st.q}</p>`;
+        if(st.k==='mc'){const ord=shuffle(st.opts.map((_,k)=>k));
+          box.innerHTML=head+`<div class="mc">${ord.map(k=>`<button class="opt" data-k="${k}">${st.opts[k].h}</button>`).join('')}</div>`;
+          api.setCheck(()=>api.fb('Tippe eine Antwort an.','warn'));
+          box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const op=st.opts[+b.dataset.k];
+            if(op.ok){b.classList.add('ok');box.querySelectorAll('.opt').forEach(x=>x.disabled=true);addWay(st.done);
+              api.fb(`✅ ${op.why||'Richtig!'}${nextBtn()}`,'ok');root.querySelector('#nx').onclick=next}
+            else{b.classList.add('bad');b.disabled=true;api.fb('❌ '+(op.why||'Leider nicht. Überlege noch einmal!'),'bad')}});
+        }else{
+          box.innerHTML=head+`<div class="expr">${st.pre||''} ${ansMixed()} ${U(st.unit)}</div>
+            ${st.tips&&st.tips.length?`<button class="btn sec tipbtn" id="tb">💡 Tipp</button><div id="tips"></div>`:''}`;
+          const tb=box.querySelector('#tb');
+          if(tb)tb.onclick=()=>{if(tipN>=st.tips.length)return;
+            box.querySelector('#tips').insertAdjacentHTML('beforeend',`<div class="tip">💡 <b>Tipp ${tipN+1}:</b> ${st.tips[tipN]}</div>`);tipN++;
+            if(tipN>=st.tips.length){tb.disabled=true;tb.textContent='Keine weiteren Tipps'}else tb.textContent='💡 Noch ein Tipp'};
+          api.setCheck(check);api.focusFirst();
+        }
+        api.fb('','');
+      };
+      const check=()=>{const st=steps[i];if(solved){next();return}
+        const t=typeof st.t==='string'?valOf(st.t):st.t;
+        const j=judge(readMixed(box),t);const els=slotsOf(box);
+        if(j.s==='empty'||j.s==='incomplete'){api.fb(j.msg,'warn');return}
+        if(j.s==='unreduced'){api.fb('🤏 '+j.msg,'warn');return}
+        if(j.s==='ok'){markSlots(els,'ok');solved=true;const tb=box.querySelector('#tb');tb&&(tb.style.display='none');addWay(st.done);
+          api.fb(`✅ ${st.after||'Richtig!'}${nextBtn()}`,'ok');root.querySelector('#nx').onclick=next;burst('⭐');return}
+        tries++;markSlots(els,'bad');
+        if(tries===1){api.fb('❌ Noch nicht. '+(st.tips&&st.tips.length?'Hol dir einen <b>Tipp</b> und versuch es noch einmal!':'Versuch es noch einmal!'),'bad');return}
+        api.fb('❌ Noch nicht. So geht es:'+(st.sol||(typeof st.t==='string'?solHtml(st.t):''))+'Tippe jetzt das richtige Ergebnis ein.','bad');
+      };
+      const next=()=>{i++;if(i<steps.length){draw();return}
+        api.setCheck(()=>{});
+        box.innerHTML=`<p class="q">🎉 ${doneMsg||'Super, Aufgabe gelöst!'}</p>`;api.fb('','');api.unlock();burst()};
+      draw();
+    }};
+}
+
+/* ---------- Bilder ---------- */
+/* Rechteck: Anteil vom Anteil. cols Spalten (a davon markiert), rows Zeilen (b davon im markierten Teil dunkel) */
+function anteilSVG(cols,a,rows,b,lbl=true){
+  const W=360,H=200,cw=W/cols,rh=H/rows;let r='';
+  for(let c=0;c<cols;c++)for(let k=0;k<rows;k++){
+    const fill=c<a?(k<b?'#e8590c':'#ffd8a8'):'#fff';
+    r+=`<rect x="${c*cw}" y="${k*rh}" width="${cw}" height="${rh}" fill="${fill}" stroke="#adb5bd" stroke-width="1.5"/>`}
+  for(let c=1;c<cols;c++)r+=`<line x1="${c*cw}" y1="0" x2="${c*cw}" y2="${H}" stroke="#495057" stroke-width="2.5"/>`;
+  r+=`<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#212529" stroke-width="3"/>`;
+  return `<svg class="pic" viewBox="-4 -4 ${W+8} ${H+8}" style="max-width:420px">${r}</svg>`;
+}
+/* Raum mit quadratischen Fliesen: nx × ny Fliesen */
+function fliesenSVG(nx,ny,lx,ly){
+  const s=36,W=nx*s,H=ny*s;let r='';
+  for(let x=0;x<nx;x++)for(let y=0;y<ny;y++)r+=`<rect x="${x*s}" y="${y*s}" width="${s}" height="${s}" fill="${(x+y)%2?'#d0ebff':'#a5d8ff'}" stroke="#1c7ed6" stroke-width="1"/>`;
+  r+=`<rect x="0" y="0" width="${W}" height="${H}" fill="none" stroke="#212529" stroke-width="3"/>`;
+  r+=`<text x="${W/2}" y="${H+26}" text-anchor="middle" font-size="18">${lx}</text><text x="${W+10}" y="${H/2+6}" font-size="18">${ly}</text>`;
+  return `<svg class="pic" viewBox="-4 -4 ${W+90} ${H+36}" style="max-width:${Math.min(520,W+100)}px">${r}</svg>`;
+}
+const glas=(n,per)=>{let h='';for(let k=0;k<n;k++)h+=`<span class="gl">🥛</span>${(k+1)%per===0&&k<n-1?'<span class="gsep"></span>':''}`;return `<div class="glasses">${h}</div>`};
+/* ---------- KAPITEL 1: So löst du Sachaufgaben ---------- */
+const k1p1=staticPage('In 4 Schritten zur Lösung',`
+  <div class="card"><p>Bei Sachaufgaben steckt die Mathematik in einer Geschichte. Mit diesen <b>4 Schritten</b> behältst du den Überblick:</p></div>
+  <div class="steps4">
+   <div><b class="n">1</b><b>Lesen und verstehen</b><br>Lies die Aufgabe zweimal. Was ist gegeben? Markiere die Zahlen.</div>
+   <div><b class="n">2</b><b>Frage finden</b><br>Was ist gesucht? Manchmal brauchst du erst eine <b>Zwischenfrage</b>.</div>
+   <div><b class="n">3</b><b>Rechnen</b><br>Schreibe zu jedem Schritt die Rechnung auf. Vergiss die <b>Einheiten</b> nicht (€, l, km, m²).</div>
+   <div><b class="n">4</b><b>Antwortsatz</b><br>Beantworte die Frage in einem ganzen Satz. Prüfe: Kann das Ergebnis stimmen?</div>
+  </div>
+  <div class="merke"><h3>📌 Signalwörter verraten die Rechnung</h3>
+   <table class="sig">
+    <tr><td>„${F(2,3)} <b>von</b> 600 €“</td><td>·</td><td>Anteil von einer Größe: ${T('2/3 * 600')} €</td></tr>
+    <tr><td>„3 Flaschen mit <b>je</b> ${F(3,4)} l“</td><td>·</td><td>mehrmals gleich viel: ${T('3 * 3/4')} l</td></tr>
+    <tr><td>„<b>Wie oft passt</b> ${F(1,4)} l in 2 l?“</td><td>:</td><td>aufteilen: ${T('2 : 1/4')}</td></tr>
+    <tr><td>„<b>zusammen</b>, insgesamt“</td><td>+</td><td>addieren</td></tr>
+    <tr><td>„<b>Rest</b>, übrig, weniger“</td><td>−</td><td>subtrahieren</td></tr>
+   </table></div>`);
+
+const k1p2=quizPage('Welche Rechnung passt?','<div class="card muted" style="font-size:1.1rem">Du musst noch nicht ausrechnen. Wähle nur die passende Rechnung!</div>',[
+  {q:`<p class="q">Ein Fahrrad kostet 480 €. Mia hat schon ${F(3,4)} davon gespart. Wie viel Euro sind das?</p>`,opts:[
+    {h:`${T('3/4 * 480')} €`,ok:true,why:`„${F(3,4)} von 480 €“ heißt ${F(3,4)} mal 480 €.`},
+    {h:`${T('480 + 3/4')} €`,why:'„von“ ist hier kein Plus. Du suchst einen Anteil.'},
+    {h:`${T('3/4 : 480')} €`,why:'Das Ergebnis wäre winzig. Ein Anteil von einer Größe wird multipliziert.'}]},
+  {q:`<p class="q">Wie viele Tüten mit je ${F(1,2)} kg kann man aus 6 kg Äpfeln füllen?</p>`,opts:[
+    {h:T('6 : 1/2'),ok:true,why:`Du fragst: Wie oft passt ${F(1,2)} kg in 6 kg? Das ist eine Division.`},
+    {h:T('6 * 1/2'),why:`${T('6 * 1/2')} = 3. Aber in 1 kg passen schon 2 halbe Kilo, also müssen es mehr als 6 Tüten sein.`},
+    {h:T('6 - 1/2'),why:'Du nimmst nicht einmal etwas weg, sondern teilst 6 kg auf.'}]},
+  {q:`<p class="q">Ein Rezept braucht ${F(3,4)} l Milch. Paul backt die 4-fache Menge. Wie viel Milch braucht er?</p>`,opts:[
+    {h:`${T('4 * 3/4')} l`,ok:true,why:'4-mal so viel heißt mal 4.'},
+    {h:`${T('3/4 : 4')} l`,why:'Dann hättest du weniger Milch statt mehr.'},
+    {h:`${T('3/4 + 4')} l`,why:'4-fach bedeutet mal, nicht plus.'}]},
+  {q:`<p class="q">Von einer 3 m langen Schnur werden ${D({w:1,z:1,n:4})} m abgeschnitten. Wie lang ist der Rest?</p>`,opts:[
+    {h:`${T('3 - 1_1/4')} m`,ok:true,why:'Rest heißt: wegnehmen, also minus.'},
+    {h:`${T('3 : 1_1/4')} m`,why:'Du willst nicht wissen, wie oft das Stück hineinpasst, sondern was übrig bleibt.'},
+    {h:`${T('1_1/4 * 3')} m`,why:'„Rest“ ist ein Signalwort für minus.'}]},
+  {q:`<p class="q">Ein Beet ist ${D({w:2,z:1,n:2})} m lang und ${F(3,4)} m breit. Wie groß ist seine Fläche?</p>`,opts:[
+    {h:`${T('2_1/2 * 3/4')} m²`,ok:true,why:'Fläche eines Rechtecks = Länge · Breite.'},
+    {h:`${T('2_1/2 + 3/4')} m²`,why:'Länge plus Breite ergibt keine Fläche. Fläche = Länge · Breite.'},
+    {h:`${T('2_1/2 : 3/4')} m²`,why:'Fläche = Länge · Breite, nicht geteilt.'}]}],
+  'Klasse! Du erkennst an den Signalwörtern die richtige Rechnung.');
+
+/* ---------- KAPITEL 2: Anteil vom Anteil ---------- */
+const k2p1=revealPage('Anteil vom Anteil',
+  `<div class="merke"><h3>📌 Merke</h3><p>Ein <b>Anteil von einem Anteil</b> wird <b>multipliziert</b>: „${F(2,3)} von ${F(3,5)}“ = ${T('2/3 * 3/5')}</p></div>`,
+  [{t:'Beispiel: Die Klassenkasse',tip:`${F(3,5)} des Geldes ist für den Ausflug. ${F(2,3)} davon braucht die Klasse für den Bus. Welcher Anteil des ganzen Geldes ist das?`,s:[
+    [anteilSVG(5,3,3,0),`Das Rechteck ist das ganze Geld. ${F(3,5)} sind hellorange: das Ausflugsgeld.`],
+    [anteilSVG(5,3,3,2),`Davon nehmen wir ${F(2,3)}: dunkelorange. Das sind 6 von 15 Kästchen.`],
+    [`${T('2/3 * 3/5')} = ${F(6,15)} = <b>${F(2,5)}</b>`,'Die Rechnung passt zum Bild: Zähler mal Zähler, Nenner mal Nenner, dann kürzen.'],
+    [`Hat die Klasse 450 € in der Kasse, kostet der Bus ${T('2/5 * 450')} € = <b>180 €</b>`,`${F(1,5)} von 450 € = 90 €, also ${F(2,5)} = 180 €.`]]}]);
+
+const k2p2=stepPage('Der Sportverein',
+  `Ein Sportverein bekommt 1800 € Spenden. ${F(3,5)} davon erhält die Jugendabteilung. Von diesem Anteil bekommt die Fußballjugend ${F(2,3)}, die Handballjugend ${F(1,3)}.
+   <span class="frage">Welchen Anteil am Gesamtbetrag erhalten die beiden Gruppen? Wie viel Euro sind das jeweils?</span>`,
+  [{k:'mc',q:`Die Fußballjugend bekommt „${F(2,3)} von ${F(3,5)}“. Welche Rechnung passt?`,opts:[
+     {h:T('2/3 * 3/5'),ok:true,why:'Genau: Anteil vom Anteil heißt mal.'},
+     {h:T('2/3 + 3/5'),why:'„von“ ist kein Plus. Ein Anteil vom Anteil wird multipliziert.'},
+     {h:T('3/5 - 2/3'),why:'Es wird nichts abgezogen. „von“ bedeutet mal.'},
+     {h:T('3/5 : 2/3'),why:'„von“ bedeutet mal, nicht geteilt.'}]},
+   {k:'num',q:'Welchen Anteil am <b>Gesamtbetrag</b> bekommt die Fußballjugend?',pre:`${T('2/3 * 3/5')} =`,t:'2/3 * 3/5',
+     tips:['Zähler mal Zähler, Nenner mal Nenner.','Kürze vorher über Kreuz: die 3 oben gegen die 3 unten.'],
+     done:`Fußball: ${T('2/3 * 3/5')} = ${F(2,5)} vom Gesamtbetrag`},
+   {k:'num',q:`Wie viel Euro sind ${F(2,5)} von 1800 €?`,pre:`${T('2/5 * 1800')} =`,t:'2/5 * 1800',unit:'€',
+     tips:[`Rechne zuerst ${F(1,5)} von 1800 € aus: 1800 € : 5.`,`${F(1,5)} sind 360 €. Und ${F(2,5)} sind doppelt so viel.`],
+     done:`Fußball: ${T('2/5 * 1800')} € = 720 €`},
+   {k:'num',q:'Welchen Anteil am Gesamtbetrag bekommt die Handballjugend?',pre:`${T('1/3 * 3/5')} =`,t:'1/3 * 3/5',
+     tips:[`Rechne genauso wie bei der Fußballjugend, nur mit ${F(1,3)}.`,`${F('1 · 3','3 · 5')}: kürze die 3.`],
+     done:`Handball: ${T('1/3 * 3/5')} = ${F(1,5)} vom Gesamtbetrag`},
+   {k:'num',q:`Wie viel Euro sind ${F(1,5)} von 1800 €?`,pre:`${T('1/5 * 1800')} =`,t:'1/5 * 1800',unit:'€',
+     tips:['Teile 1800 € durch 5.'],done:`Handball: ${T('1/5 * 1800')} € = 360 €`},
+   {k:'mc',q:'Welcher Antwortsatz passt?',opts:[
+     {h:`Die Fußballjugend erhält ${F(2,5)} des Geldes, also 720 €. Die Handballjugend erhält ${F(1,5)}, also 360 €.`,ok:true,why:'Perfekt! Probe: 720 € + 360 € = 1080 €, und das sind genau 3/5 von 1800 €.'},
+     {h:`Die Fußballjugend erhält ${F(2,3)} des Geldes, also 1200 €.`,why:`${F(2,3)} ist nur der Anteil an der Jugendabteilung, nicht am ganzen Geld.`},
+     {h:'Die Fußballjugend erhält 720 € und die Handballjugend 1080 €.',why:'1080 € bekommt die ganze Jugendabteilung zusammen. Die Handballjugend erhält nur 360 €.'}]}],
+  'Stark! Du hast den Anteil vom Anteil berechnet.',{ico:'⚽'});
+
+const k2p3=stepPage('Die Urlaubskasse',
+  `Familie Berger hat für den Urlaub 2400 € gespart. ${F(5,8)} des Geldes braucht sie für die Ferienwohnung. <b>Vom Rest</b> gibt sie ${F(2,3)} für Essen aus.
+   <span class="frage">Wie viel Euro bleiben für Ausflüge übrig?</span>`,
+  [{k:'num',q:'Welcher Anteil des Geldes bleibt nach der Ferienwohnung übrig?',pre:`${T('1 - 5/8')} =`,t:'1 - 5/8',
+     tips:[`Das ganze Geld ist 1 Ganzes, also ${F(8,8)}.`,`${F(8,8)} − ${F(5,8)} = ?`],done:`Rest: ${T('1 - 5/8')} = ${F(3,8)}`},
+   {k:'num',q:`Für Essen gibt sie ${F(2,3)} <b>vom Rest</b> aus. Welcher Anteil vom <b>ganzen</b> Geld ist das?`,pre:`${T('2/3 * 3/8')} =`,t:'2/3 * 3/8',
+     tips:['Anteil vom Anteil: mal!','Kürze über Kreuz: 3 gegen 3, 2 gegen 8.'],done:`Essen: ${T('2/3 * 3/8')} = ${F(1,4)}`},
+   {k:'num',q:'Wie viel Euro kostet das Essen?',pre:`${T('1/4 * 2400')} =`,t:'1/4 * 2400',unit:'€',
+     tips:[`${F(1,4)} von etwas heißt: durch 4 teilen.`],done:`Essen: ${T('1/4 * 2400')} € = 600 €`},
+   {k:'num',q:'Wie viel Euro kostet die Ferienwohnung?',pre:`${T('5/8 * 2400')} =`,t:'5/8 * 2400',unit:'€',
+     tips:[`Rechne zuerst ${F(1,8)} von 2400 € aus: 2400 € : 8 = 300 €.`,`${F(5,8)} sind 5-mal so viel wie ${F(1,8)}.`],done:`Ferienwohnung: ${T('5/8 * 2400')} € = 1500 €`},
+   {k:'num',q:'Wie viel Euro bleiben für Ausflüge?',pre:'2400 € − 1500 € − 600 € =',t:{p:300,q:1},unit:'€',
+     tips:['Ziehe beide Ausgaben vom gesparten Geld ab.'],done:'Ausflüge: 2400 € − 1500 € − 600 € = 300 €'}],
+  'Super! Für Ausflüge bleiben 300 € übrig.',{ico:'🏖️'});
+
+/* ---------- KAPITEL 3: Wie oft passt es hinein? ---------- */
+const k3p1=staticPage('Wie oft passt es hinein?',`
+  <div class="card"><p class="q">Wie viele Gläser mit je ${F(1,4)} Liter kann man aus 3 Litern Saft füllen?</p>
+   <p>In 1 Liter passen 4 Viertel. In 3 Litern passen also 3 · 4 = <b>12</b> Gläser:</p>${glas(12,4)}
+   <div class="expr" style="justify-content:center">${T('3 : 1/4')} = ${T('3 * 4/1')} = <b>12</b></div></div>
+  <div class="merke"><h3>📌 Merke</h3><p>Fragst du „<b>Wie oft passt</b> … in …?“ oder „<b>Wie viele</b> Gläser/Stücke zu <b>je</b> …?“, dann <b>dividierst</b> du.<br>
+   Durch einen Bruch teilst du, indem du mit dem <b>Kehrbruch</b> multiplizierst. Gemischte Zahlen wandelst du vorher in unechte Brüche um.</p></div>
+  <div class="tip">💡 <b>Überschlag:</b> Teilst du durch einen Bruch kleiner als 1, wird das Ergebnis <b>größer</b>. Viele kleine Gläser!</div>`);
+
+const k3p2=stepPage('Apfelschorle fürs Klassenfest',
+  `Für das Klassenfest bringt Lena 4 Flaschen mit je ${D({w:1,z:1,n:2})} Liter Apfelschorle mit.
+   <span class="frage">Wie viele Becher mit je ${F(1,4)} Liter kann sie damit füllen?</span>`,
+  [{k:'mc',q:'Was rechnest du zuerst?',opts:[
+     {h:`Die ganze Menge: ${T('4 * 1_1/2')} l`,ok:true,why:'Richtig. „4 Flaschen mit je …“ heißt mal.'},
+     {h:`${T('4 + 1_1/2')} l`,why:'Es sind 4 Flaschen mit <b>je</b> 1½ l. „je“ bedeutet hier mal.'},
+     {h:T('4 : 1_1/2'),why:'Du willst zuerst wissen, wie viel Schorle es insgesamt ist.'}]},
+   {k:'num',q:'Wie viel Liter Apfelschorle sind es insgesamt?',pre:`${T('4 * 1_1/2')} =`,t:'4 * 1_1/2',unit:'l',
+     tips:[`Wandle ${D({w:1,z:1,n:2})} in einen unechten Bruch um: ${F(3,2)}.`,`${T('4 * 3/2')} = ${F(12,2)} = ?`],done:`Gesamt: ${T('4 * 1_1/2')} l = 6 l`},
+   {k:'mc',q:'Wie berechnest du die Anzahl der Becher?',opts:[
+     {h:T('6 : 1/4'),ok:true,why:`Genau: Wie oft passt ${F(1,4)} l in 6 l?`},
+     {h:T('6 * 1/4'),why:`${T('6 * 1/4')} = ${D({w:1,z:1,n:2})}. Das wären viel zu wenige Becher. Du willst wissen, wie oft ${F(1,4)} l in 6 l passt.`},
+     {h:T('1/4 : 6'),why:'Die Reihenfolge stimmt nicht: Die ganze Menge wird durch die Bechergröße geteilt.'}]},
+   {k:'num',q:'Wie viele Becher kann Lena füllen?',pre:`${T('6 : 1/4')} =`,t:'6 : 1/4',unit:'Becher',
+     tips:['Durch einen Bruch teilen heißt: mit dem Kehrbruch malnehmen.',`In 1 Liter passen 4 Becher. Und in 6 Litern?`],done:`Becher: ${T('6 : 1/4')} = ${T('6 * 4')} = 24`}],
+  'Prima! Lena kann 24 Becher füllen.',{ico:'🧃'});
+
+const k3p3=stepPage('Die Holzleiste',
+  `Herr Wagner hat eine ${D({w:5,z:1,n:4})} m lange Holzleiste. Er sägt sie in Stücke von je ${F(3,4)} m.
+   <span class="frage">Wie viele Stücke erhält er?</span>`,
+  [{k:'mc',q:'Welche Rechnung passt?',opts:[
+     {h:T('5_1/4 : 3/4'),ok:true,why:`Richtig: Wie oft passt ${F(3,4)} m in ${D({w:5,z:1,n:4})} m?`},
+     {h:T('5_1/4 * 3/4'),why:'Du suchst, wie oft ein Stück in die Leiste passt. Das ist eine Division.'},
+     {h:T('5_1/4 - 3/4'),why:'Dann wüsstest du nur, was nach einem Stück übrig bleibt.'}]},
+   {k:'num',q:'Wie viele Stücke erhält Herr Wagner?',pre:`${T('5_1/4 : 3/4')} =`,t:'5_1/4 : 3/4',unit:'Stücke',
+     tips:[`Wandle zuerst um: ${D({w:5,z:1,n:4})} = ${F(21,4)}.`,`${T('21/4 * 4/3')}: Kürze die 4 und dann 21 gegen 3.`],done:`${T('5_1/4 : 3/4')} = ${T('21/4 * 4/3')} = 7 Stücke`}],
+  'Genau, 7 Stücke!',{ico:'🪚'});
+
+const k3p4=stepPage('Omas Marmelade',
+  `Oma kocht ${D({w:3,z:3,n:4})} kg Erdbeermarmelade. Sie füllt sie in Gläser, in die je ${F(3,8)} kg passen.
+   <span class="frage">Wie viele Gläser braucht sie?</span> Stelle die Rechnung diesmal selbst im Heft auf!`,
+  [{k:'num',q:'Wie viele Gläser braucht Oma?',pre:'Anzahl:',t:'3_3/4 : 3/8',unit:'Gläser',
+     tips:[`Wie oft passt ${F(3,8)} kg in ${D({w:3,z:3,n:4})} kg? Rechne ${T('3_3/4 : 3/8')}.`,`${D({w:3,z:3,n:4})} = ${F(15,4)}. Dann mal den Kehrbruch ${F(8,3)}.`],
+     done:`${T('3_3/4 : 3/8')} = ${T('15/4 * 8/3')} = 10 Gläser`}],
+  'Richtig, 10 Gläser! Das hast du ganz allein geschafft.',{ico:'🍓'});
+
+/* ---------- KAPITEL 4: Verbrauch ---------- */
+const k4p1=revealPage('Schließen über eine kleinere Größe',
+  `<div class="merke"><h3>📌 Merke</h3><p>Kennst du den Verbrauch für eine Strecke und suchst ihn für eine andere, rechnest du über einen <b>Zwischenschritt</b>:
+   Suche eine kleine Strecke, aus der du <b>beide</b> Strecken durch Malnehmen bekommst. Was du mit den km machst, machst du auch mit den Litern.</p></div>`,
+  [{t:`Beispiel: Ein Mofa braucht auf 40 km ${D({w:1,z:1,n:5})} Liter Benzin. Wie viel braucht es auf 100 km?`,tip:'Aus 20 km bekommst du 40 km (·2) und 100 km (·5).',s:[
+    [`<span class="ds">40 km</span> → <span class="ds">${D({w:1,z:1,n:5})} l</span>`,'Das ist gegeben.'],
+    [`<span class="dop">: 2</span><span class="ds">20 km</span> → <span class="ds">${F(3,5)} l</span>`,`Halbe Strecke, halber Verbrauch. NR: ${T('1_1/5 : 2')} = ${T('6/5 * 1/2')} = ${F(3,5)}`],
+    [`<span class="dop">· 5</span><span class="ds"><b>100 km</b></span> → <span class="ds"><b>3 l</b></span>`,`5-fache Strecke, 5-facher Verbrauch. NR: ${T('3/5 * 5')} = ${F(15,5)} = 3`],
+    'Antwort: Das Mofa braucht auf 100 km <b>3 Liter</b> Benzin.']}]);
+
+const k4p2=stepPage('Der Motorroller',
+  `Ein Motorroller verbraucht auf einer 60 km langen Strecke ${D({w:1,z:4,n:5})} Liter Benzin.
+   <span class="frage">Wie hoch ist der Verbrauch für 100 km?</span>`,
+  [{k:'mc',q:'Über welche kleinere Strecke kommst du gut von 60 km auf 100 km?',opts:[
+     {h:'20 km',ok:true,why:'Genau: 60 km : 3 = 20 km und 20 km · 5 = 100 km.'},
+     {h:'30 km',why:'60 km : 2 = 30 km klappt, aber von 30 km kommst du nicht durch Malnehmen genau auf 100 km.'},
+     {h:'40 km',why:'60 km kannst du nicht in ganze 40-km-Stücke teilen.'}]},
+   {k:'num',q:'Wie viel Benzin braucht der Roller für 20 km?',pre:`${T('1_4/5 : 3')} =`,t:'1_4/5 : 3',unit:'l',
+     tips:['60 km : 3 = 20 km. Also musst du auch die Liter durch 3 teilen.',`${D({w:1,z:4,n:5})} = ${F(9,5)}. Teile den Zähler durch 3: ${F(9,5)} : 3 = ?`],done:`20 km: ${T('1_4/5 : 3')} l = ${F(3,5)} l`},
+   {k:'num',q:'Wie viel Benzin braucht der Roller für 100 km?',pre:`${T('3/5 * 5')} =`,t:'3/5 * 5',unit:'l',
+     tips:['20 km · 5 = 100 km. Also nimmst du auch die Liter mal 5.'],done:`100 km: ${T('3/5 * 5')} l = 3 l`}],
+  'Super! Der Roller braucht 3 Liter auf 100 km.',{ico:'🛵'});
+
+const k4p3=stepPage('Das Auto',
+  `Ein Auto verbraucht auf 75 km ${D({w:4,z:1,n:2})} Liter Diesel.
+   <span class="frage">Wie viel Diesel braucht es auf 100 km?</span>`,
+  [{k:'num',q:'Rechne zuerst den Verbrauch für <b>25 km</b> aus.',pre:'25 km:',t:'4_1/2 : 3',unit:'l',
+     tips:['75 km : 3 = 25 km. Teile auch die Liter durch 3.',`${D({w:4,z:1,n:2})} = ${F(9,2)}. ${F(9,2)} : 3 = ${F(3,2)}. Schreibe das Ergebnis als gemischte Zahl.`],
+     done:`25 km: ${T('4_1/2 : 3')} l = ${D({w:1,z:1,n:2})} l`},
+   {k:'num',q:'Wie viel Diesel braucht das Auto auf 100 km?',pre:'100 km:',t:'1_1/2 * 4',unit:'l',
+     tips:['25 km · 4 = 100 km.',`${D({w:1,z:1,n:2})} l · 4 = ?`],done:`100 km: ${T('1_1/2 * 4')} l = 6 l`}],
+  'Richtig, 6 Liter auf 100 km!',{ico:'🚗'});
+
+const k4p4=stepPage('Der tropfende Wasserhahn',
+  `Ein tropfender Wasserhahn verliert in 3 Stunden ${F(3,4)} Liter Wasser.
+   <span class="frage">Wie viel Wasser geht an einem ganzen Tag (24 Stunden) verloren? Und in einer Woche?</span>`,
+  [{k:'num',q:'Wie viel Wasser verliert der Hahn in <b>1 Stunde</b>?',pre:'1 h:',t:'3/4 : 3',unit:'l',
+     tips:['3 h : 3 = 1 h. Teile auch die Liter durch 3.',`${F(3,4)} : 3: Teile den Zähler durch 3.`],done:`1 h: ${T('3/4 : 3')} l = ${F(1,4)} l`},
+   {k:'num',q:'Wie viel Wasser verliert er an einem Tag (24 h)?',pre:'24 h:',t:'1/4 * 24',unit:'l',
+     tips:[`Jede Stunde ${F(1,4)} l. Rechne ${T('1/4 * 24')}.`],done:`24 h: ${T('1/4 * 24')} l = 6 l`},
+   {k:'num',q:'Wie viel Wasser ist das in einer Woche (7 Tage)?',pre:'7 Tage:',t:{p:42,q:1},unit:'l',
+     tips:['Ein Tag: 6 l. Eine Woche hat 7 Tage.'],done:'1 Woche: 6 l · 7 = 42 l'}],
+  'Toll! 42 Liter pro Woche – reparieren lohnt sich!',{ico:'🚰'});
+
+/* ---------- KAPITEL 5: Flächen und Fliesen ---------- */
+const k5p1=quizPage('Zentimeter als Bruch von 1 m','<div class="merke"><h3>📌 Merke</h3><p>1 m = 100 cm. Für Rechnungen mit Brüchen schreibst du cm als Bruchteil von 1 m.<br>Flächeninhalt eines Rechtecks: <b>A = Länge · Breite</b>. Einheit: m · m = <b>m²</b></p></div>',[
+  {q:'<p class="q">50 cm = ?</p>',opts:[{h:`${F(1,2)} m`,ok:true,why:`50 von 100 cm: ${F(50,100)} = ${F(1,2)} m`},{h:`${F(1,5)} m`,why:`${F(1,5)} m sind 20 cm.`},{h:`${F(1,50)} m`,why:'Das wären nur 2 cm.'}]},
+  {q:'<p class="q">25 cm = ?</p>',opts:[{h:`${F(1,4)} m`,ok:true,why:`${F(25,100)} = ${F(1,4)} m`},{h:`${F(1,25)} m`,why:'Das wären nur 4 cm.'},{h:`${F(2,5)} m`,why:`${F(2,5)} m sind 40 cm.`}]},
+  {q:'<p class="q">75 cm = ?</p>',opts:[{h:`${F(3,4)} m`,ok:true,why:`${F(75,100)} = ${F(3,4)} m`},{h:`${F(7,5)} m`,why:'Das ist mehr als 1 m!'},{h:`${F(1,75)} m`,why:'Das wäre nicht einmal 2 cm.'}]},
+  {q:`<p class="q">Eine quadratische Fliese ist ${F(1,2)} m lang. Wie groß ist ihre Fläche?</p>`,opts:[{h:`${F(1,4)} m²`,ok:true,why:`${T('1/2 * 1/2')} = ${F(1,4)} m²`},{h:`1 m²`,why:`Das wäre ${F(1,2)} + ${F(1,2)}. Fläche heißt Länge · Breite.`},{h:`${F(1,2)} m²`,why:`Rechne ${T('1/2 * 1/2')}.`}]}],
+  'Prima! Jetzt kannst du Fliesen berechnen.');
+
+const k5p2=stepPage('Fliesen im Kinderzimmer',
+  `Das Zimmer von Tim ist ${D({w:3,z:1,n:2})} m lang und ${D({w:2,z:1,n:2})} m breit. Der Boden soll mit quadratischen Fliesen mit <b>50 cm</b> Seitenlänge belegt werden.
+   <span class="frage">a) Berechne den Flächeninhalt. b) Wie viele Fliesen werden benötigt?</span>`,
+  [{k:'num',q:'a) Wie groß ist der Flächeninhalt des Zimmers?',pre:`${T('3_1/2 * 2_1/2')} =`,t:'3_1/2 * 2_1/2',unit:'m²',
+     tips:['Fläche = Länge · Breite. Gemischte Zahlen wandelst du beim Malnehmen zuerst um.',`${T('7/2 * 5/2')} = ${F(35,4)}. Schreibe es als gemischte Zahl.`],
+     done:`a) A = ${T('3_1/2 * 2_1/2')} m² = ${T('7/2 * 5/2')} m² = ${D({w:8,z:3,n:4})} m²`},
+   {k:'num',q:'b) Wie groß ist <b>eine</b> Fliese? (50 cm = ½ m)',pre:`${T('1/2 * 1/2')} =`,t:'1/2 * 1/2',unit:'m²',
+     tips:['Auch die Fliese ist ein Quadrat: Seite · Seite.'],done:`Eine Fliese: ${T('1/2 * 1/2')} m² = ${F(1,4)} m²`},
+   {k:'num',q:'Wie viele Fliesen werden benötigt?',pre:`${T('8_3/4 : 1/4')} =`,t:'8_3/4 : 1/4',unit:'Fliesen',
+     tips:[`Wie oft passt ${F(1,4)} m² in ${D({w:8,z:3,n:4})} m²? Teile!`,`${D({w:8,z:3,n:4})} = ${F(35,4)}. Rechne dann ${T('35/4 * 4/1')}.`],
+     done:`Anzahl: ${T('8_3/4 : 1/4')} = ${T('35/4 * 4')} = 35 Fliesen`,
+     after:`Richtig! Probe: In die Länge passen ${T('3_1/2 : 1/2')} = 7 Fliesen, in die Breite 5. 7 · 5 = 35.${fliesenSVG(7,5,'3 ½ m','2 ½ m')}`}],
+  'Klasse! Tim braucht 35 Fliesen.',{ico:'🧱'});
+
+const k5p3=stepPage('Die Terrasse',
+  `Eine Terrasse ist ${D({w:4,z:1,n:2})} m lang und ${D({w:2,z:1,n:4})} m breit. Sie wird mit quadratischen Platten mit <b>75 cm</b> Seitenlänge belegt.
+   <span class="frage">Wie viele Platten braucht man?</span> Diesmal zählst du, wie viele Platten in jede Richtung passen.`,
+  [{k:'num',q:'Wie viele Platten passen in die <b>Länge</b>? (75 cm = ¾ m)',pre:`${T('4_1/2 : 3/4')} =`,t:'4_1/2 : 3/4',unit:'Platten',
+     tips:[`${D({w:4,z:1,n:2})} = ${F(9,2)}. Teile durch ${F(3,4)}: mal ${F(4,3)}.`,`${T('9/2 * 4/3')}: Kürze 9 gegen 3 und 4 gegen 2.`],done:`Länge: ${T('4_1/2 : 3/4')} = 6 Platten`},
+   {k:'num',q:'Wie viele Platten passen in die <b>Breite</b>?',pre:`${T('2_1/4 : 3/4')} =`,t:'2_1/4 : 3/4',unit:'Platten',
+     tips:[`${D({w:2,z:1,n:4})} = ${F(9,4)}.`,`${T('9/4 * 4/3')} = ?`],done:`Breite: ${T('2_1/4 : 3/4')} = 3 Platten`},
+   {k:'num',q:'Wie viele Platten braucht man insgesamt?',pre:'6 · 3 =',t:{p:18,q:1},unit:'Platten',
+     tips:['Es sind 3 Reihen mit je 6 Platten.'],done:'Insgesamt: 6 · 3 = 18 Platten',after:`Richtig!${fliesenSVG(6,3,'4 ½ m','2 ¼ m')}`}],
+  'Super! Man braucht 18 Platten.',{ico:'🏡'});
+
+/* ---------- KAPITEL 6: Jetzt du! ---------- */
+const k6p1=stepPage('Mit dem Bus zur Schule',
+  `An einer Schule sind 840 Schülerinnen und Schüler. ${F(4,7)} von ihnen kommen mit dem Bus. ${F(3,8)} der Buskinder sind länger als 30 Minuten unterwegs.
+   <span class="frage">Welcher Anteil aller Kinder ist länger als 30 Minuten unterwegs? Wie viele Kinder sind das?</span>`,
+  [{k:'num',q:'Welcher Anteil <b>aller</b> Kinder ist länger als 30 Minuten unterwegs?',pre:'Anteil:',t:'3/8 * 4/7',
+     tips:[`Anteil vom Anteil: ${T('3/8 * 4/7')}.`,'Kürze 4 gegen 8.'],done:`Anteil: ${T('3/8 * 4/7')} = ${F(3,14)}`},
+   {k:'num',q:'Wie viele Kinder sind das?',pre:'Anzahl:',t:'3/14 * 840',unit:'Kinder',
+     tips:[`${F(1,14)} von 840: 840 : 14 = 60.`,`${F(3,14)} sind 3-mal so viel.`],done:`Anzahl: ${T('3/14 * 840')} = 180 Kinder`}],
+  'Richtig! 180 Kinder sind länger als 30 Minuten unterwegs.',{ico:'🚌'});
+
+const k6p2=stepPage('In der Bäckerei',
+  `Ein Bäcker hat ${D({w:7,z:1,n:2})} kg Brotteig. Für ein Brot braucht er ${F(5,8)} kg Teig.
+   <span class="frage">Wie viele Brote kann er backen?</span>`,
+  [{k:'num',q:'Wie viele Brote kann der Bäcker backen?',pre:'Anzahl:',t:'7_1/2 : 5/8',unit:'Brote',
+     tips:[`Wie oft passt ${F(5,8)} kg in ${D({w:7,z:1,n:2})} kg?`,`${T('15/2 * 8/5')}: Kürze 15 gegen 5 und 8 gegen 2.`],done:`${T('7_1/2 : 5/8')} = ${T('15/2 * 8/5')} = 12 Brote`}],
+  'Genau, 12 Brote!',{ico:'🥖'});
+
+const k6p3=stepPage('Die Radtour',
+  `Jonas fährt mit dem Fahrrad in ${F(3,4)} Stunde 12 km.
+   <span class="frage">Wie weit kommt er in ${D({w:2,z:1,n:2})} Stunden, wenn er gleich schnell fährt?</span>`,
+  [{k:'num',q:`Wie weit fährt Jonas in ${F(1,4)} Stunde?`,pre:`${F(1,4)} h:`,t:'12 : 3',unit:'km',
+     tips:[`${F(3,4)} h sind 3 Viertelstunden. Teile die 12 km durch 3.`],done:`${F(1,4)} h: 12 km : 3 = 4 km`},
+   {k:'num',q:`Wie weit fährt er in ${D({w:2,z:1,n:2})} Stunden?`,pre:`${D({w:2,z:1,n:2})} h:`,t:{p:40,q:1},unit:'km',
+     tips:[`Wie viele Viertelstunden sind ${D({w:2,z:1,n:2})} h? ${T('2_1/2 : 1/4')} = 10.`,'10 Viertelstunden mit je 4 km.'],done:`${D({w:2,z:1,n:2})} h = 10 Viertelstunden: 10 · 4 km = 40 km`}],
+  'Super! Jonas fährt 40 km weit.',{ico:'🚴'});
+
+const k6p4=stepPage('Dünger fürs Beet',
+  `Ein Gemüsebeet ist ${D({w:2,z:2,n:3})} m lang und ${D({w:1,z:1,n:2})} m breit. Pro Quadratmeter streut Frau Huber ${D({w:1,z:1,n:4})} kg Dünger.
+   <span class="frage">Wie viel Dünger braucht sie für das ganze Beet?</span>`,
+  [{k:'num',q:'Wie groß ist das Beet?',pre:'A =',t:'2_2/3 * 1_1/2',unit:'m²',
+     tips:['Fläche = Länge · Breite.',`${T('8/3 * 3/2')}: Kürze 3 gegen 3 und 8 gegen 2.`],done:`A = ${T('2_2/3 * 1_1/2')} m² = 4 m²`},
+   {k:'num',q:'Wie viel Dünger braucht Frau Huber?',pre:'Dünger:',t:'4 * 1_1/4',unit:'kg',
+     tips:[`Für jeden der 4 m² braucht sie ${D({w:1,z:1,n:4})} kg.`,`${T('4 * 5/4')} = ?`],done:`Dünger: ${T('4 * 1_1/4')} kg = 5 kg`}],
+  '🏆 Geschafft! Du bist jetzt ein Profi für Sachaufgaben mit Brüchen.',{ico:'🥕'});
+
+const TR=[];
+const CH=[
+  {t:'So löst du Sachaufgaben',ico:'🧭',d:'4 Schritte und Signalwörter',pages:[k1p1,k1p2]},
+  {t:'Anteil vom Anteil',ico:'🍰',d:'„von“ heißt mal',pages:[k2p1,k2p2,k2p3]},
+  {t:'Wie oft passt es hinein?',ico:'🧃',d:'Aufteilen mit Brüchen',pages:[k3p1,k3p2,k3p3,k3p4]},
+  {t:'Verbrauch berechnen',ico:'🚗',d:'Über eine kleinere Größe schließen',pages:[k4p1,k4p2,k4p3,k4p4]},
+  {t:'Flächen und Fliesen',ico:'🧱',d:'Länge · Breite mit Brüchen',pages:[k5p1,k5p2,k5p3]},
+  {t:'Jetzt du!',ico:'🏆',d:'Vier Aufgaben zum Abschluss',pages:[k6p1,k6p2,k6p3,k6p4]}];
+const totalStars=0;
+
+/* ---------- Steuerung ---------- */
+const app=document.getElementById('app');
+const S={ci:0,pi:0,active:null,check:null,unlocked:false};
+function setActive(el){document.querySelectorAll('.slot.active').forEach(e=>e.classList.remove('active'));S.active=el;if(el)el.classList.add('active')}
+function freeSlots(){return [...document.querySelectorAll('#content .slot:not(.lock)')]}
+function focusFirst(){const f=freeSlots();setActive(f.find(e=>!val(e))||f[0]||null)}
+function focusNext(){const f=freeSlots();if(!f.length)return;const k=f.indexOf(S.active);setActive(f[(k+1)%f.length])}
+function toggleSign(sg){if(!sg||sg.classList.contains('lock'))return;sg.classList.toggle('on');sg.textContent=sg.classList.contains('on')?NEG:'';
+  sg.closest('.ans').querySelectorAll('.slot').forEach(e=>e.classList.remove('ok','bad'))}
+function key(d){
+  if(d==='tab'){focusNext();return}
+  if(d==='ok'){S.check&&S.check();return}
+  const el=S.active;if(!el||el.classList.contains('lock')||!document.body.contains(el))return;
+  if(d==='pm'){const a=el.closest('.ans');toggleSign(a&&a.querySelector('.sgn'));return}
+  let v=el.dataset.v||'';
+  if(d==='del')v=v.slice(0,-1);else if(v.length<4)v=(v==='0'?'':v)+d;
+  el.dataset.v=v;el.textContent=v;el.classList.remove('ok','bad');
+}
+document.addEventListener('keydown',e=>{if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del');else if(e.key==='-')key('pm');else if(e.key==='Tab'){e.preventDefault();key('tab')}else if(e.key==='Enter')key('ok')});
+const LAST=CH.length-1;
+function home(){
+  S.check=null;S.active=null;
+  const cont=findContinue();
+  app.innerHTML=`<header><div class="hbtn" style="display:flex;align-items:center;justify-content:center">🧮</div><div class="htitle"><small>Mathematik · Klasse 6</small><b>Sachaufgaben mit Brüchen</b></div></header>
+  <main class="stage"><section class="content"><div class="inner">
+    <div class="hero"><div><h1>Sachaufgaben mit Brüchen</h1><p>Lotto, Saftflaschen, Benzinverbrauch und Fliesen: Hier lernst du Schritt für Schritt, wie du Textaufgaben mit Brüchen löst. Dauer: etwa 30 Minuten. Halte dein Heft bereit!</p></div>
+      <button class="btn" id="go">${cont?'Weitermachen ›':'Los geht’s ›'}</button></div>
+    <div class="tiles">${CH.map((c,i)=>{const n=c.pages.filter((_,k)=>P.done[i+'_'+k]).length;
+      const st=(i===LAST&&TR.length)?`<span class="stars">★ ${TR.reduce((s,p)=>s+(P.stars[p.train]||0),0)} / ${totalStars}</span>`:`<small>${n} von ${c.pages.length} Seiten</small>`;
+      return `<button class="tile" data-c="${i}"><span class="ico">${c.ico}</span><small>Kapitel ${i+1}</small><b>${c.t}</b><span class="muted">${c.d}</span>${st}<div class="prog"><i style="width:${Math.round(n/c.pages.length*100)}%"></i></div></button>`}).join('')}</div>
+    <div style="text-align:center"><button class="btn sec" id="reset" style="font-size:1rem;min-height:48px">Fortschritt zurücksetzen</button></div>
+  </div></section></main>`;
+  app.querySelector('#go').onclick=()=>cont?show(cont[0],cont[1]):show(0,0);
+  app.querySelectorAll('.tile').forEach(t=>t.onclick=()=>show(+t.dataset.c,0));
+  const r=app.querySelector('#reset');r.onclick=()=>{if(r.dataset.c){P={done:{},stars:{}};save();home()}else{r.dataset.c=1;r.textContent='Wirklich alles löschen? Nochmal tippen!';r.style.color='var(--bad)';r.style.borderColor='var(--bad)'}};
+}
+function findContinue(){for(let i=0;i<CH.length;i++)for(let k=0;k<CH[i].pages.length;k++)if(!P.done[i+'_'+k])return(i||k)?[i,k]:null;return null}
+const PAD=`<aside class="pad"><div class="numpad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}">${d}</button>`).join('')}<button data-d="pm" class="fn pm" aria-label="Vorzeichen">±</button><button data-d="0">0</button><button data-d="del" class="fn" aria-label="Löschen">⌫</button><button data-d="tab" class="fn tab" aria-label="Nächstes Feld">⇥</button></div><div class="padhint">Tippe auf ein Feld, um es auszuwählen. ⇥ springt zum nächsten Feld, ± macht die Zahl negativ.</div><button class="check" data-d="ok">Prüfen ✓</button></aside>`;
+function show(ci,pi){
+  S.ci=ci;S.pi=pi;S.check=null;S.active=null;
+  const ch=CH[ci],pg=ch.pages[pi],kk=ci+'_'+pi;S.unlocked=!!P.done[kk];
+  app.innerHTML=`<header><button class="hbtn" id="home" aria-label="Übersicht">☰</button>
+    <div class="htitle"><small>${ch.ico} Kapitel ${ci+1}: ${ch.t}</small><b>${pg.title}</b></div>
+    <div class="dots">${ch.pages.map((_,i)=>`<i class="${i===pi?'cur':''} ${P.done[ci+'_'+i]?'done':''}"></i>`).join('')}</div></header>
+  <main class="stage"><section class="content" id="content"><div class="inner">${pg.render()}</div></section>${pg.pad?PAD:''}</main>
+  <footer><button class="nav" id="back">‹ Zurück</button><button class="nav pri ${S.unlocked?'':'locked'}" id="next">${isLast()?'Fertig ✓':'Weiter ›'}</button></footer>`;
+  const root=app.querySelector('#content');
+  const api={
+    fb(h,t){const f=root.querySelector('#fb');if(!f)return;f.className='fb '+(t||'');f.innerHTML=h;if(h)setTimeout(()=>f.scrollIntoView({behavior:'smooth',block:'nearest'}),30)},
+    unlock(){S.unlocked=true;P.done[kk]=true;save();app.querySelector('#next').classList.remove('locked');const d=app.querySelectorAll('.dots i')[pi];d&&d.classList.add('done')},
+    setCheck(fn){S.check=fn},check(){S.check&&S.check()},focusFirst
+  };
+  root.addEventListener('pointerdown',e=>{const sg=e.target.closest('.sgn');
+    if(sg&&!sg.classList.contains('lock')){toggleSign(sg);const f=sg.closest('.ans').querySelector('.slot:not(.lock)');f&&setActive(f);return}
+    const s=e.target.closest('.slot');if(s&&!s.classList.contains('lock'))setActive(s)});
+  const pad=app.querySelector('.pad');
+  if(pad)pad.addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.d)});
+  app.querySelector('#home').onclick=home;
+  app.querySelector('#back').onclick=()=>{if(pi>0)show(ci,pi-1);else if(ci>0)show(ci-1,CH[ci-1].pages.length-1);else home()};
+  app.querySelector('#next').onclick=()=>{
+    if(!S.unlocked){api.fb(pg.pad?'Löse zuerst die Aufgaben und tippe auf <b>Prüfen ✓</b>.':'Bearbeite zuerst diese Seite.','warn');return}
+    if(pi<ch.pages.length-1)show(ci,pi+1);else if(ci<CH.length-1)show(ci+1,0);else{burst('🏆');home()}};
+  pg.init&&pg.init(root,api);
+}
+function isLast(){return S.ci===CH.length-1&&S.pi===CH[S.ci].pages.length-1}
+home();
+</script>
+</body>
+</html>
